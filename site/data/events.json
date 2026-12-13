@@ -1,58 +1,17 @@
 {
-  "lastUpdated": "2026-12-10T13:00:42Z",
+  "lastUpdated": "2026-12-13T13:06:14Z",
   "events": [
     {
       "source": "eventbrite",
       "sourceUrl": "https://www.eventbrite.com/d/va--richmond/figure-drawing/",
-      "title": "Community Care Night: Winter Witch Drink & Draw with RVA Krampusnacht",
-      "date": "2026-12-03",
-      "startTime": "19:00",
-      "endTime": "22:00",
-      "location": "Gallery5",
-      "address": "200 West Marshall Street, Richmond, VA 23220",
-      "cost": "$5-10 suggested donation",
-      "costValue": 5.0,
-      "url": "https://www.eventbrite.com/e/community-care-night-winter-witch-drink-draw-with-rva-krampusnacht-registration-2004962458686",
-      "description": "Draw live model Frau Perchta, portrayed by Catleesi, with RVA Drink & Draw and RVA Krampusnacht for Gallery5's December Community Care Night. Supplies provided.",
-      "tags": [
-        "open-session",
-        "costumed"
-      ],
-      "status": "confirmed",
-      "registrationStatus": "available",
-      "instructor": null
-    },
-    {
-      "source": "artworks",
-      "sourceUrl": "https://artworksrva.com/rva-thriving-artists-2/",
-      "title": "Figure Drawing Open Session - December 6, 2026",
-      "date": "2026-12-06",
-      "startTime": "13:00",
-      "endTime": "16:00",
-      "location": "Art Works Inc",
-      "address": "320 Hull Street, Richmond, VA 23224",
-      "cost": "$12.51",
-      "costValue": 12.51,
-      "url": "https://www.eventbrite.com/e/figure-drawing-open-session-december-6-2026-tickets-1979898020276",
-      "description": "Open Figure Drawing Session",
-      "tags": [
-        "open-session"
-      ],
-      "status": "confirmed",
-      "registrationStatus": "available",
-      "instructor": null
-    },
-    {
-      "source": "artworks",
-      "sourceUrl": "https://artworksrva.com/rva-thriving-artists-2/",
       "title": "Figure Drawing Open Session - December 20, 2026",
       "date": "2026-12-20",
       "startTime": "13:00",
       "endTime": "16:00",
       "location": "Art Works Inc",
       "address": "320 Hull Street, Richmond, VA 23224",
-      "cost": "$12.51",
-      "costValue": 12.51,
+      "cost": "Paid (price not shown in page data)",
+      "costValue": null,
       "url": "https://www.eventbrite.com/e/figure-drawing-open-session-december-20-2026-tickets-1979903053330",
       "description": "Open Figure Drawing Session",
       "tags": [
@@ -230,11 +189,11 @@
       "startTime": "10:00",
       "endTime": "16:00",
       "location": "VMFA Studio School",
-      "address": "200 N Arthur Ashe Blvd, Richmond, VA 23220",
+      "address": "200 N Arthur Ashe Boulevard, Richmond, VA 23220",
       "cost": "$95 (Member $80)",
       "costValue": 95.0,
       "url": "https://www.vmfa.museum/classes/31-figure-drawing-workshop",
-      "description": "One-day workshop exploring drawings of the human form, then working from a live model to create expressive portraits in charcoal and pencil. Prerequisites: basic drawing skills. Instructor: Amy Smith.",
+      "description": "Explore drawings of the human form by other artists, then work from a live model to create expressive portraits in charcoal and pencil. Prerequisite: basic drawing skills. Instructor: Amy Smith.",
       "tags": [
         "instructed",
         "nude"
