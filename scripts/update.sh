@@ -18,31 +18,21 @@ DATA_FILES=(
     "$DATA_DIR/health.json"
 )
 LOG_FILE="$PROJECT_DIR/logs/scrape.log"
-LOCK_FILE="$PROJECT_DIR/.cache/update.lock"
+LOCK_FILE="$PROJECT_DIR/.cache/update.flock"
 
-# Acquire a kernel-enforced, crash-released exclusive lock before entering the body.
-if [ "${RVA_FD_UPDATE_LOCK_PATH:-}" != "$LOCK_FILE" ]; then
-    exec python3 -c '
-import fcntl, os, sys
-lock_path = sys.argv[1]
-os.makedirs(os.path.dirname(lock_path), exist_ok=True)
-fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o644)
-try:
-    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-except BlockingIOError:
-    sys.stderr.write(f"Another update is already running (lock {lock_path})\n")
-    sys.exit(1)
-os.set_inheritable(fd, True)
-os.environ["RVA_FD_UPDATE_LOCK_PATH"] = lock_path
-os.execvp(sys.argv[2], sys.argv[2:])
-' "$LOCK_FILE" "$0" "$@"
+mkdir -p "$PROJECT_DIR/.cache" "$DATA_DIR" "$(dirname "$LOG_FILE")"
+
+# Acquire a kernel-enforced, crash-released exclusive lock on FD 9 (no env-var bypass).
+exec 9>>"$LOCK_FILE"
+if ! python3 -c 'import fcntl, sys
+try: fcntl.flock(9, fcntl.LOCK_EX | fcntl.LOCK_NB)
+except BlockingIOError: sys.exit(1)'; then
+    echo "Another update is already running (lock $LOCK_FILE)" >&2
+    exit 1
 fi
 
 # Load notification helper
 source "$SCRIPT_DIR/notify.sh"
-
-# Ensure directories exist
-mkdir -p "$DATA_DIR" "$(dirname "$LOG_FILE")"
 
 cd "$PROJECT_DIR"
 

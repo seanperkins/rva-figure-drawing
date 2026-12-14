@@ -263,11 +263,24 @@ class ImportTests(unittest.TestCase):
             ["bash", str(root / "scripts" / "update.sh")], cwd=root,
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
         )
-        out1, err1 = p1.communicate(timeout=15)
-        out2, err2 = p2.communicate(timeout=15)
+        _, err1 = p1.communicate(timeout=15)
+        _, err2 = p2.communicate(timeout=15)
         codes = sorted([p1.returncode, p2.returncode])
         self.assertEqual(codes, [0, 1], f"p1={p1.returncode} ({err1}) p2={p2.returncode} ({err2})")
         self.assertIn("Another update is already running", err1 + err2)
+
+        # Even if an old env var is injected, flock still blocks when held
+        import fcntl
+        lock_file = root / ".cache" / "update.flock"
+        with open(lock_file, "a+") as fh:
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            blocked = subprocess.run(
+                ["bash", str(root / "scripts" / "update.sh")], cwd=root,
+                env={**os.environ, "RVA_FD_UPDATE_LOCK_PATH": str(lock_file)},
+                capture_output=True, text=True, timeout=15,
+            )
+        self.assertEqual(blocked.returncode, 1)
+        self.assertIn("Another update is already running", blocked.stderr)
 
 
 class LiveDataTests(unittest.TestCase):
@@ -541,6 +554,8 @@ const overnight = {
     location: 'VisArts', address: '1812 W Main St',
     url: 'https://www.visarts.org/' + 'a'.repeat(100),
 };
+const cancelledEv = { ...overnight, status: 'cancelled' };
+const badSameDay = { ...overnight, endDate: '2027-01-12' };
 const sameDayEndNoTime = { ...overnight, endDate: '2027-01-12', endTime: null };
 const multiDayNoTime = { ...overnight, startTime: '09:00', endDate: '2027-01-13', endTime: null };
 const spring = { ...overnight, date: '2027-03-14', startTime: '01:30', endTime: null };
@@ -551,11 +566,14 @@ console.log(JSON.stringify({
     activeAt0015ET: ctx.isEventActive(overnight, Date.parse('2027-01-13T05:15:00Z')),
     inclusiveAt0100ET: ctx.isEventActive(overnight, Date.parse('2027-01-13T06:00:00Z')),
     endedAt0105ET: ctx.isEventActive(overnight, Date.parse('2027-01-13T06:05:00Z')),
+    badSameDayActive: ctx.isEventActive(badSameDay, Date.parse('2027-01-13T05:00:00Z')),
+    badSameDayIcs: ctx.generateICS(badSameDay),
     springActiveAt0800Z: ctx.isEventActive(spring, Date.parse('2027-03-14T08:00:00Z')),
     springInclusiveAt0830Z: ctx.isEventActive(spring, Date.parse('2027-03-14T08:30:00Z')),
     fallInclusiveAt0630Z: ctx.isEventActive(fall, Date.parse('2027-11-07T06:30:00Z')),
     fallEndedAt0700Z: ctx.isEventActive(fall, Date.parse('2027-11-07T07:00:00Z')),
     ics,
+    icsCancelled: ctx.generateICS(cancelledEv),
     gcal: ctx.getGoogleCalendarUrl(overnight),
     icsSameDayEnd: ctx.generateICS(sameDayEndNoTime),
     gcalSameDayEnd: ctx.getGoogleCalendarUrl(sameDayEndNoTime),
@@ -573,18 +591,26 @@ console.log(JSON.stringify({
         self.assertTrue(data["activeAt0015ET"])
         self.assertTrue(data["inclusiveAt0100ET"])
         self.assertFalse(data["endedAt0105ET"])
+        self.assertFalse(data["badSameDayActive"])
+        self.assertEqual(data["badSameDayIcs"], "")
         self.assertTrue(data["springActiveAt0800Z"])
         self.assertTrue(data["springInclusiveAt0830Z"])
         self.assertTrue(data["fallInclusiveAt0630Z"])
         self.assertFalse(data["fallEndedAt0700Z"])
-        self.assertIn("DTSTART;TZID=America/New_York:20270112T230000", data["ics"])
-        self.assertIn("DTEND;TZID=America/New_York:20270113T010000", data["ics"])
+        self.assertIn("DTSTART:20270113T040000Z", data["ics"])
+        self.assertIn("DTEND:20270113T060000Z", data["ics"])
+        self.assertNotIn("TZID=", data["ics"])
+        self.assertNotIn("STATUS:CANCELLED", data["ics"])
+        self.assertIn("STATUS:CANCELLED", data["icsCancelled"])
+        self.assertIn("[CANCELLED]", data["icsCancelled"])
         self.assertIn("dates=20270113T040000Z%2F20270113T060000Z", data["gcal"])
-        self.assertIn("DTEND;TZID=America/New_York:20270113T010000", data["icsSameDayEnd"])
+        self.assertIn("DTEND:20270113T060000Z", data["icsSameDayEnd"])
         self.assertIn("dates=20270113T040000Z%2F20270113T060000Z", data["gcalSameDayEnd"])
-        self.assertIn("DTEND;TZID=America/New_York:20270113T235959", data["icsMultiDay"])
-        self.assertIn("DTEND;TZID=America/New_York:20270314T043000", data["icsSpring"])
+        self.assertIn("DTEND:20270114T045959Z", data["icsMultiDay"])
+        self.assertIn("DTSTART:20270314T063000Z", data["icsSpring"])
+        self.assertIn("DTEND:20270314T083000Z", data["icsSpring"])
         self.assertIn("dates=20270314T063000Z%2F20270314T083000Z", data["gcalSpring"])
+        self.assertIn("DTSTART:20271107T043000Z", data["icsFall"])
         self.assertIn("DTEND:20271107T063000Z", data["icsFall"])
         self.assertIn("dates=20271107T043000Z%2F20271107T063000Z", data["gcalFall"])
         self.assertLessEqual(data["maxOctets"], 75)
