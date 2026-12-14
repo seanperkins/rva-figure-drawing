@@ -18,38 +18,28 @@ DATA_FILES=(
     "$DATA_DIR/health.json"
 )
 LOG_FILE="$PROJECT_DIR/logs/scrape.log"
-LOCK_FILE="$PROJECT_DIR/.update.lock"
+LOCK_FILE="$PROJECT_DIR/.cache/update.lock"
+
+# Acquire a kernel-enforced, crash-released exclusive lock before entering the body.
+if [ "${RVA_FD_UPDATE_LOCK_PATH:-}" != "$LOCK_FILE" ]; then
+    exec python3 -c '
+import fcntl, os, sys
+lock_path = sys.argv[1]
+os.makedirs(os.path.dirname(lock_path), exist_ok=True)
+fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o644)
+try:
+    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+except BlockingIOError:
+    sys.stderr.write(f"Another update is already running (lock {lock_path})\n")
+    sys.exit(1)
+os.set_inheritable(fd, True)
+os.environ["RVA_FD_UPDATE_LOCK_PATH"] = lock_path
+os.execvp(sys.argv[2], sys.argv[2:])
+' "$LOCK_FILE" "$0" "$@"
+fi
 
 # Load notification helper
 source "$SCRIPT_DIR/notify.sh"
-
-LOCK_OWNED=0
-
-# Cleanup function
-cleanup() {
-    if [ "$LOCK_OWNED" -eq 1 ]; then
-        rm -f "$LOCK_FILE"
-        # Scraper subprocesses leave the agent-browser daemon + headless Chromium running
-        command -v agent-browser >/dev/null 2>&1 && agent-browser close >/dev/null 2>&1 || true
-    fi
-}
-trap cleanup EXIT
-
-# Check for lock file (prevent concurrent runs); auto-clear if stale (>6h)
-STALE_LOCK_SECONDS=21600
-if [ -f "$LOCK_FILE" ]; then
-    LOCK_AGE=$(( $(date +%s) - $(stat -f %m "$LOCK_FILE" 2>/dev/null || echo 0) ))
-    if [ "$LOCK_AGE" -gt "$STALE_LOCK_SECONDS" ]; then
-        echo "Stale lock found (${LOCK_AGE}s old), removing"
-        echo "$(date '+%Y-%m-%d %H:%M:%S') - Cleared stale lock (${LOCK_AGE}s)" >> "$LOG_FILE"
-        rm -f "$LOCK_FILE"
-    else
-        echo "Another update is already running (lock ${LOCK_AGE}s old)"
-        exit 1
-    fi
-fi
-touch "$LOCK_FILE"
-LOCK_OWNED=1
 
 # Ensure directories exist
 mkdir -p "$DATA_DIR" "$(dirname "$LOG_FILE")"

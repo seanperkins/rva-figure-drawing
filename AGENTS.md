@@ -74,4 +74,4 @@ Zero-build vanilla JS/HTML/CSS with three views:
 - **Calendar view**: Monthly grid with event indicators
 - **Map view**: Leaflet map pinned with SRI, reading `site/data/venues.json`
 
-Filters: cost (free/paid), type (open-session/instructed/costumed/nude), location dropdown.
+Filters: cost (free/paid), type (open-session/instructed), location dropdown.

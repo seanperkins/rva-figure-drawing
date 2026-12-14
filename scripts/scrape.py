@@ -14,7 +14,7 @@ import sys
 
 from calendar_config import CONFIG
 from rva_calendar_core import clear_cache, run_pipeline
-from rva_calendar_core.cache import read_json
+from rva_calendar_core.cache import ScraperCache, read_json
 from rva_calendar_core.geocode import Geocoder
 from scrapers import get_cache
 from scrapers.claude_scraper import create_driver
@@ -32,10 +32,7 @@ def main(argv=None, *, config=None, scrape=None, now_utc=None, geocoder=None) ->
 
     cfg = config or CONFIG
     if args.stats:
-        cache = get_cache() if config is None else None
-        if cache is None:
-            from rva_calendar_core.cache import ScraperCache
-            cache = ScraperCache(cfg.cache_dir / "scraper_cache.json")
+        cache = get_cache() if config is None else ScraperCache(cfg.cache_dir / "scraper_cache.json")
         stats = cache.get_stats()
         print(f"Total sources cached: {stats['total_sources']}")
         for source, info in stats["sources"].items():
