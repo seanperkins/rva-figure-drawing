@@ -2,6 +2,7 @@
   {
     "id": "visarts",
     "url": "https://www.visarts.org/classes/?fwp_classes_duration=open-figure-draw-paint",
+    "allowedDomains": ["app.amilia.com"],
     "location": "Visual Arts Center of Richmond",
     "address": "1812 W Main St, Richmond, VA 23220",
     "defaultTags": [
@@ -50,6 +51,7 @@
   {
     "id": "artworks",
     "url": "https://artworksrva.com/rva-thriving-artists-2/",
+    "allowedDomains": ["eventbrite.com"],
     "location": "Art Works RVA",
     "address": "",
     "defaultTags": [
@@ -98,6 +100,7 @@
   {
     "id": "drink-draw-rva",
     "url": "https://www.revelerexperiences.com/calendar",
+    "allowedDomains": ["gallery5arts.org"],
     "location": "R\u00e9v\u00e9ler Experiences",
     "address": "3108 W Cary St, Richmond, VA 23221",
     "defaultTags": [
@@ -134,6 +137,7 @@
   {
     "id": "vcu-open-figure-drawing",
     "url": "https://www.facebook.com/Open-Figure-Drawing-at-VCU-602797393140892/",
+    "allowedDomains": ["instagram.com"],
     "location": "VCUarts Franklin Terrace",
     "address": "812-814 W Franklin St, Richmond, VA 23284",
     "defaultTags": [

@@ -33,6 +33,8 @@
     <meta name="geo.region" content="US-VA">
     <meta name="geo.placename" content="Richmond">
 
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
     <link rel="stylesheet" href="style.css">
     <link rel="alternate" type="application/rss+xml" title="RVA Figure Drawing" href="data/feed.xml">
 
@@ -92,6 +94,7 @@
             <div class="view-toggle" role="tablist" aria-label="View selection">
                 <button id="view-list" class="active" role="tab" aria-selected="true" aria-controls="events-list">List</button>
                 <button id="view-calendar" role="tab" aria-selected="false" aria-controls="events-calendar">Calendar</button>
+                <button id="view-map" role="tab" aria-selected="false" aria-controls="events-map">Map</button>
             </div>
         </section>
 
@@ -116,6 +119,11 @@
             </div>
             <div id="cal-days" class="calendar-days" role="grid"></div>
         </section>
+
+        <section id="events-map" class="events-container hidden" role="tabpanel">
+            <div id="map-canvas"></div>
+            <p class="map-note" id="map-note" aria-live="polite"></p>
+        </section>
     </main>
 
     <footer>
@@ -127,8 +135,13 @@
             <a href="https://www.artspacegallery.org" target="_blank" rel="noopener noreferrer">Artspace</a> ·
             <a href="https://vmfa.museum/studio-school/" target="_blank" rel="noopener noreferrer">VMFA</a>
         </p>
+        <p class="hub-link">
+            Part of <a href="https://seanperkins.github.io/rva-arts-hub/" target="_blank" rel="noopener noreferrer">RVA Indie Arts Hub</a>
+        </p>
     </footer>
 
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <script src="app.js"></script>
 </body>
 </html>

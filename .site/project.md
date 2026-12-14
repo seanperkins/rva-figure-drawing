@@ -12,10 +12,12 @@ links:
   repo: https://github.com/seanperkins/rva-figure-drawing
 facts:
   platform: ["web", "ICS", "RSS"]
-  tech: ["Python", "Playwright", "GitHub Pages"]
+  tech: ["Python", "Leaflet", "GitHub Pages"]
   builtWith: "Python and vanilla JS, written with Claude Code"
 ---
 
 - Scrapes Richmond studio and community figure drawing listings daily and normalizes them into one static calendar.
 - Runs a weekly discovery job to surface newly listed local figure drawing sessions.
 - Publishes subscribable ICS and RSS feeds on GitHub Pages with zero runtime backend.
+- Shows upcoming sessions on a Leaflet map of Richmond studios.
+- Shares one calendar core with its sibling scenes in the RVA Indie Arts Hub, keeping last good listings and per-source health data when a scrape fails.
