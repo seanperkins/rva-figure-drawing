@@ -169,15 +169,80 @@ function setupSubscribeLink() {
     }
 }
 
+const RICHMOND_TZ = 'America/New_York';
+const DEFAULT_DURATION_HOURS = 2;
+
+function addCalendarDays(dateStr, days) {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d + days));
+    return dt.toISOString().slice(0, 10);
+}
+
+function getRichmondOffsetMs(utcMs) {
+    const fmt = new Intl.DateTimeFormat('en-US', {
+        timeZone: RICHMOND_TZ,
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit',
+        hourCycle: 'h23'
+    });
+    const parts = Object.fromEntries(fmt.formatToParts(new Date(utcMs)).map(p => [p.type, p.value]));
+    const asUtc = Date.UTC(
+        Number(parts.year), Number(parts.month) - 1, Number(parts.day),
+        Number(parts.hour), Number(parts.minute), Number(parts.second)
+    );
+    return asUtc - utcMs;
+}
+
+function richmondWallToUtcMs(dateStr, timeStr) {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const [hh, mm] = (timeStr || '00:00').split(':').map(Number);
+    const guess = Date.UTC(y, m - 1, d, hh, mm, 0);
+    const offset1 = getRichmondOffsetMs(guess);
+    const adjusted = guess - offset1;
+    const offset2 = getRichmondOffsetMs(adjusted);
+    return guess - offset2;
+}
+
+function resolveEndDateTime(event) {
+    if (!event || !event.date) return null;
+    if (event.startTime) {
+        if (event.endDate && event.endTime) {
+            return { endDate: event.endDate, endTime: event.endTime, allDay: false };
+        }
+        if (event.endTime) {
+            const endDate = event.endTime <= event.startTime
+                ? addCalendarDays(event.date, 1)
+                : event.date;
+            return { endDate, endTime: event.endTime, allDay: false };
+        }
+        const [h, m] = event.startTime.split(':').map(Number);
+        const totalMinutes = h * 60 + m + DEFAULT_DURATION_HOURS * 60;
+        const dayShift = Math.floor(totalMinutes / 1440);
+        const rem = totalMinutes % 1440;
+        const endDate = event.endDate || addCalendarDays(event.date, dayShift);
+        const endTime = `${String(Math.floor(rem / 60)).padStart(2, '0')}:${String(rem % 60).padStart(2, '0')}`;
+        return { endDate, endTime, allDay: false };
+    }
+    const baseEnd = event.endDate || event.date;
+    return { endDate: addCalendarDays(baseEnd, 1), endTime: '00:00', allDay: true };
+}
+
+function isEventActive(event, nowMs = Date.now()) {
+    if (!event || !event.date) return false;
+    const end = resolveEndDateTime(event);
+    if (!end) return false;
+    return richmondWallToUtcMs(end.endDate, end.endTime) > nowMs;
+}
+
 function applyFilters() {
     const costFilter = filterCost.value;
     const typeFilter = filterType.value;
     const locationFilter = filterLocation.value;
-    const today = new Date().toISOString().split('T')[0];
+    const nowMs = Date.now();
 
     filteredEvents = allEvents.filter(event => {
-        // Only show future events
-        if (!event.date || event.date < today) return false;
+        // Only show events whose effective Richmond end time has not passed
+        if (!isEventActive(event, nowMs)) return false;
 
         // Cost filter - simplified logic with defensive checks
         const costText = event.cost ? event.cost.toLowerCase() : '';
@@ -302,26 +367,30 @@ function formatTimeRange(start, end) {
     return `${formatTime(start)} - ${formatTime(end)}`;
 }
 
-// ICS line folding per RFC 5545 (max 75 octets per line)
+// ICS line folding per RFC 5545 (max 75 UTF-8 octets per line without splitting code points)
 function foldICSLine(line) {
-    const maxLen = 75;
-    if (line.length <= maxLen) return line;
+    const encoder = new TextEncoder();
+    const maxOctets = 75;
+    if (encoder.encode(line).length <= maxOctets) return line;
 
-    let result = line.substring(0, maxLen);
-    let pos = maxLen;
-    while (pos < line.length) {
-        result += '\r\n ' + line.substring(pos, pos + maxLen - 1);
-        pos += maxLen - 1;
+    const out = [];
+    let current = '';
+    let octets = 0;
+    let limit = maxOctets;
+    for (const ch of line) {
+        const len = encoder.encode(ch).length;
+        if (octets + len > limit && current) {
+            out.push(current);
+            current = ' ' + ch;
+            octets = 1 + len;
+            limit = maxOctets;
+        } else {
+            current += ch;
+            octets += len;
+        }
     }
-    return result;
-}
-
-// Add hours to a time string (HH:MM format)
-function addHoursToTime(timeStr, hours) {
-    if (!timeStr) return null;
-    const [h, m] = timeStr.split(':').map(Number);
-    const newH = (h + hours) % 24;
-    return `${String(newH).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    if (current) out.push(current);
+    return out.join('\r\n');
 }
 
 function eventPlace(event) {
@@ -355,12 +424,14 @@ function generateICS(event) {
     };
 
     const uid = `${event.date}-${(event.startTime || '0000').replace(':', '')}-${event.source}@rvafiguredrawing`;
-    const dtstart = formatICSDate(event.date, event.startTime);
-
-    // If no end time, default to 1 hour after start (avoid zero-duration events)
-    const endTime = event.endTime || addHoursToTime(event.startTime, 1) || event.startTime;
-    const dtend = formatICSDate(event.date, endTime);
+    const resolvedEnd = resolveEndDateTime(event);
     const url = safeHref(event.url);
+    const startLine = event.startTime
+        ? `DTSTART;TZID=${RICHMOND_TZ}:${formatICSDate(event.date, event.startTime)}`
+        : `DTSTART;VALUE=DATE:${event.date.replace(/-/g, '')}`;
+    const endLine = resolvedEnd && !resolvedEnd.allDay
+        ? `DTEND;TZID=${RICHMOND_TZ}:${formatICSDate(resolvedEnd.endDate, resolvedEnd.endTime)}`
+        : `DTEND;VALUE=DATE:${(resolvedEnd ? resolvedEnd.endDate : addCalendarDays(event.date, 1)).replace(/-/g, '')}`;
 
     const lines = [
         'BEGIN:VCALENDAR',
@@ -371,8 +442,8 @@ function generateICS(event) {
         'BEGIN:VEVENT',
         `UID:${uid}`,
         `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').split('.')[0]}Z`,
-        `DTSTART:${dtstart}`,
-        `DTEND:${dtend}`,
+        startLine,
+        endLine,
         foldICSLine(`SUMMARY:${escapeICS(event.title)}`),
         foldICSLine(`LOCATION:${escapeICS(eventPlace(event))}`),
         foldICSLine(`DESCRIPTION:${escapeICS(eventDetails(event))}`),
@@ -391,15 +462,16 @@ function getGoogleCalendarUrl(event) {
         return d + 'T' + t;
     };
 
-    const start = formatGoogleDate(event.date, event.startTime);
-    // If no end time, default to 1 hour after start
-    const endTime = event.endTime || addHoursToTime(event.startTime, 1) || event.startTime;
-    const end = formatGoogleDate(event.date, endTime);
+    const resolvedEnd = resolveEndDateTime(event);
+    const dates = event.startTime && resolvedEnd && !resolvedEnd.allDay
+        ? `${formatGoogleDate(event.date, event.startTime)}/${formatGoogleDate(resolvedEnd.endDate, resolvedEnd.endTime)}`
+        : `${event.date.replace(/-/g, '')}/${(resolvedEnd ? resolvedEnd.endDate : addCalendarDays(event.date, 1)).replace(/-/g, '')}`;
 
     const params = new URLSearchParams({
         action: 'TEMPLATE',
         text: event.title,
-        dates: `${start}/${end}`,
+        dates,
+        ctz: RICHMOND_TZ,
         location: eventPlace(event),
         details: eventDetails(event)
     });

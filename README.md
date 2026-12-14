@@ -8,10 +8,10 @@ A static site aggregating figure drawing sessions in Richmond, VA.
 
 ## How It Works
 
-1. Claude CLI (Sonnet) with Playwright MCP scrapes event sources daily
-2. Events are normalized to JSON and committed to this repo
+1. Claude CLI (Sonnet) with a sandboxed `agent-browser` driver (`rva_calendar_core`) scrapes stale event sources daily
+2. `scripts/run_pipeline.py` validates, deduplicates, geocodes (`venues.json`), and atomically publishes `events.json`, `calendar.ics`, `feed.xml`, and `health.json`
 3. GitHub Pages serves the static site
-4. The site reads `site/data/events.json` and renders a filterable calendar
+4. The site reads `site/data/events.json` and `site/data/venues.json` and renders List, Calendar, and Map views
 5. A weekly discovery job searches for new figure drawing sources in the RVA area
 
 ## Data Sources
@@ -119,10 +119,8 @@ brew install terminal-notifier
 
 | Script | Event | Type | Click opens |
 |--------|-------|------|-------------|
-| `update.sh` | Scrape succeeded | Normal | Dismisses |
-| `update.sh` | Scraper failed | Error + sound | `logs/scrape.log` |
-| `update.sh` | Invalid JSON output | Error + sound | `logs/scrape.log` |
-| `update.sh` | No events found | Error + sound | `logs/scrape.log` |
+| `update.sh` | Pipeline succeeded | Normal | Dismisses |
+| `update.sh` | Pipeline failed (previous data kept) | Error + sound | `logs/scrape.log` |
 | `discover-sources.sh` | No new sources | Normal | Dismisses |
 | `discover-sources.sh` | New sources found | Normal | Dismisses |
 | `discover-sources.sh` | Discovery failed | Error + sound | `logs/discover.log` |
@@ -138,16 +136,24 @@ Notification logic lives in `scripts/notify.sh`.
 │   ├── app.js
 │   └── data/
 │       ├── events.json     # Aggregated event data
-│       └── calendar.ics    # Subscribable calendar
+│       ├── venues.json     # Geocoded venue coordinates for Map view
+│       ├── calendar.ics    # Subscribable calendar
+│       ├── feed.xml        # RSS feed
+│       └── health.json     # Per-source scrape health
 ├── scripts/
+│   ├── _core_bootstrap.py  # Locates shared rva_calendar_core
+│   ├── calendar_config.py  # Vertical pipeline configuration
 │   ├── sources.json        # Configurable source definitions
-│   ├── scrape.py           # Main scraper entry point
-│   ├── update.sh           # Scrape → validate → commit → push
+│   ├── run_pipeline.py     # Locked full pipeline entry point
+│   ├── scrape.py           # Manual refresh (--force, --sources, --stats, --clear-cache)
+│   ├── update.sh           # Pipeline → commit → push → notify
 │   ├── discover-sources.sh # Weekly new source discovery
 │   ├── notify.sh           # macOS notification helper
-│   ├── generate-ics.py     # ICS calendar generator
-│   ├── scrape-prompt.md    # Legacy Claude scraping prompt
-│   ├── scrapers/           # Scraper modules with caching
+│   ├── validate.py         # Core validator shim
+│   ├── generate-ics.py     # Core ICS generator shim
+│   ├── generate-rss.py     # Core RSS generator shim
+│   ├── geocode.py          # Core geocoder shim
+│   ├── scrapers/           # Vertical driver & cache wrappers
 │   └── launchd/            # macOS launchd plist files
 └── docs/
     └── plans/              # Design documents

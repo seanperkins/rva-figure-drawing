@@ -109,20 +109,131 @@ class ImportTests(unittest.TestCase):
         self.assertIn("figure drawing and life drawing sessions only", calls[0][2])
         self.assertIn("--strict-mcp-config", calls[0])
 
-    def test_refreshing_one_source_keeps_its_last_good_events(self):
-        from scrape import expire
+    def test_blocked_page_falls_back_while_clean_empty_is_empty(self):
+        from datetime import timedelta
+        from scrapers.claude_scraper import create_driver
 
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
-        self.addCleanup(configure_default_cache, ROOT / ".cache" / "scraper_cache.json")
-        path = Path(directory.name) / "cache.json"
-        configure_default_cache(path).set("visarts", [event("2030-01-08")], now_utc=NOW)
+        root = Path(directory.name)
+        (root / "site" / "data").mkdir(parents=True)
+        shutil.copytree(SCRIPTS, root / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
+        cfg = dataclasses.replace(CONFIG, root=root)
+        sources = [s for s in read_json(SCRIPTS / "sources.json") if s["id"] in ("visarts", "vmfa")]
+        vmfa_ev = event(
+            "2030-01-10", "VMFA Draw", source="vmfa",
+            sourceUrl="https://vmfa.museum/studio-school/",
+            location="VMFA Studio School", address="200 N Arthur Ashe Blvd, Richmond, VA 23220",
+            url="https://vmfa.museum/studio-school/e1",
+        )
+        vmfa_ev2 = {**vmfa_ev, "date": "2030-01-12", "title": "VMFA Draw 2"}
 
-        expire(["visarts", "unknown-source"])
+        # Seed initial good run with 1 VisArts + 2 VMFA rows
+        r1 = run_pipeline(
+            cfg, sources,
+            lambda s: [event("2030-01-08")] if s["id"] == "visarts" else [vmfa_ev, vmfa_ev2],
+            now_utc=NOW, force=True,
+        )
+        self.assertTrue(r1.ok)
+        initial_visarts_ts = next(s["lastSuccessAt"] for s in r1.sources if s["id"] == "visarts")
 
-        cache = ScraperCache(path)
-        self.assertIsNone(cache.get("visarts", NOW))
-        self.assertEqual(len(cache.cache["visarts"].last_good_events), 1)
+        # Blocked VisArts page returns {"blocked": true} -> triggers cached-fallback, does NOT advance lastSuccessAt
+        def blocked_runner(argv, **_):
+            if argv[0] == "agent-browser":
+                return subprocess.CompletedProcess(argv, 0, "", "")
+            prompt = argv[argv.index("-p") + 1]
+            if "visarts.org" in prompt:
+                return subprocess.CompletedProcess(
+                    argv, 0, '{"blocked": true, "reason": "cloudflare bot check"}', "")
+            return subprocess.CompletedProcess(argv, 0, json.dumps([vmfa_ev, vmfa_ev2]), "")
+
+        driver = create_driver(runner=blocked_runner, which=lambda _: None)
+        r2 = run_pipeline(cfg, sources, driver.scrape, now_utc=NOW + timedelta(days=2), force=True)
+        self.assertTrue(r2.ok)
+        visarts_h2 = next(s for s in r2.sources if s["id"] == "visarts")
+        self.assertEqual(visarts_h2["status"], "cached-fallback")
+        self.assertEqual(visarts_h2["lastSuccessAt"], initial_visarts_ts)
+        self.assertEqual(len([e for e in r2.events if e["source"] == "visarts"]), 1)
+
+        # Clean empty VisArts page returns [] -> recorded as "empty" and advances lastSuccessAt
+        def empty_runner(argv, **_):
+            if argv[0] == "agent-browser":
+                return subprocess.CompletedProcess(argv, 0, "", "")
+            prompt = argv[argv.index("-p") + 1]
+            if "visarts.org" in prompt:
+                return subprocess.CompletedProcess(argv, 0, "[]", "")
+            return subprocess.CompletedProcess(argv, 0, json.dumps([vmfa_ev, vmfa_ev2]), "")
+
+        driver2 = create_driver(runner=empty_runner, which=lambda _: None)
+        r3 = run_pipeline(cfg, sources, driver2.scrape, now_utc=NOW + timedelta(days=3), force=True)
+        self.assertTrue(r3.ok)
+        visarts_h3 = next(s for s in r3.sources if s["id"] == "visarts")
+        self.assertEqual(visarts_h3["status"], "empty")
+        self.assertNotEqual(visarts_h3["lastSuccessAt"], initial_visarts_ts)
+
+    def test_targeted_sources_and_locked_clear_cache(self):
+        from datetime import timedelta
+        import scrape as scrape_mod
+        from rva_calendar_core.lock import PipelineLock
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        root = Path(directory.name)
+        (root / "site" / "data").mkdir(parents=True)
+        shutil.copytree(SCRIPTS, root / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
+        sources = [s for s in read_json(SCRIPTS / "sources.json") if s["id"] in ("visarts", "vmfa")]
+        (root / "scripts" / "sources.json").write_text(json.dumps(sources), encoding="utf-8")
+        cfg = dataclasses.replace(CONFIG, root=root)
+        vmfa_ev = event(
+            "2030-01-10", "VMFA Draw", source="vmfa",
+            sourceUrl="https://vmfa.museum/studio-school/",
+            location="VMFA Studio School", address="200 N Arthur Ashe Blvd, Richmond, VA 23220",
+            url="https://vmfa.museum/studio-school/e1",
+        )
+
+        # 1. Cold cache: --sources visarts invokes ONLY visarts, never vmfa
+        visited = []
+        rc = scrape_mod.main(
+            ["--sources", "visarts"], config=cfg, now_utc=NOW, geocoder=False,
+            scrape=lambda s: visited.append(s["id"]) or [event("2030-01-08", "VisArts 1")],
+        )
+        self.assertEqual(rc, 0)
+        self.assertEqual(visited, ["visarts"])
+
+        # Seed both sources, then expire cache by advancing 3 days and refresh ONLY visarts
+        r_both = run_pipeline(
+            cfg, sources,
+            lambda s: [event("2030-01-08", "VisArts 1")] if s["id"] == "visarts" else [vmfa_ev],
+            now_utc=NOW, force=True,
+        )
+        self.assertTrue(r_both.ok)
+
+        visited.clear()
+        rc2 = scrape_mod.main(
+            ["--sources", "visarts"], config=cfg, now_utc=NOW + timedelta(days=3), geocoder=False,
+            scrape=lambda s: visited.append(s["id"]) or [event("2030-01-09", "VisArts 2")],
+        )
+        self.assertEqual(rc2, 0)
+        self.assertEqual(visited, ["visarts"])
+        titles = sorted(e["title"] for e in read_json(root / "site" / "data" / "events.json")["events"])
+        self.assertEqual(titles, ["VMFA Draw", "VisArts 2"])
+
+        # 2. Unknown source ID fails cleanly without modifying events.json
+        before_bytes = (root / "site" / "data" / "events.json").read_bytes()
+        rc_bad = scrape_mod.main(
+            ["--sources", "unknown-source"], config=cfg, now_utc=NOW + timedelta(days=4),
+            geocoder=False, scrape=lambda s: [],
+        )
+        self.assertEqual(rc_bad, 1)
+        self.assertEqual((root / "site" / "data" / "events.json").read_bytes(), before_bytes)
+
+        # 3. --clear-cache respects PipelineLock (cannot clobber while another run holds lock)
+        with PipelineLock(cfg.cache_dir / "pipeline.lock"):
+            with self.assertRaises(RuntimeError):
+                scrape_mod.main(["--clear-cache"], config=cfg)
+        self.assertIn("vmfa", read_json(cfg.cache_dir / "scraper_cache.json"))
+        self.assertEqual(scrape_mod.main(["--clear-cache"], config=cfg), 0)
+        self.assertEqual(read_json(cfg.cache_dir / "scraper_cache.json"), {})
 
 
 class LiveDataTests(unittest.TestCase):
@@ -297,7 +408,7 @@ const events = [0, 1, 2].map(i => ({
 const venues = { '1 Main St': { lat: 37.5, lng: -77.4 } };
 
 const context = {
-    URL, URLSearchParams, Blob, console,
+    URL, URLSearchParams, Blob, TextEncoder, Intl, Date, console,
     document: { getElementById: get, createElement: tag => new Node(tag),
                 querySelectorAll: () => [], addEventListener() {} },
     window: { location: { pathname: '/', origin: 'https://example.org' } },
@@ -314,12 +425,23 @@ const settle = () => new Promise(resolve => setTimeout(resolve, 20));
     await settle();
     get('view-map').listeners.click();
     await settle();
-    const nodes = [];
-    const walk = node => { nodes.push(node); node.children.forEach(walk); };
-    ['events-list', 'cal-days'].map(get).concat(popups).forEach(walk);
-    console.log(JSON.stringify({ popups: popups.length, nodes: nodes.map(n => ({
-        tag: n.tag, className: n.className, text: String(n.textContent),
-        href: n.href ?? null, rel: n.rel ?? null, target: n.target ?? null })) }));
+    const collect = roots => {
+        const list = [];
+        const walk = node => { list.push(node); node.children.forEach(walk); };
+        roots.forEach(walk);
+        return list.map(n => ({
+            tag: n.tag, className: n.className, text: String(n.textContent),
+            href: n.href ?? null, rel: n.rel ?? null, target: n.target ?? null,
+        }));
+    };
+    console.log(JSON.stringify({
+        popups: popups.length,
+        views: {
+            list: collect([get('events-list')]),
+            calendar: collect([get('cal-days')]),
+            map: collect(popups),
+        },
+    }));
 })();
 """
 
@@ -345,18 +467,65 @@ class FrontendTests(unittest.TestCase):
         result = self.node("-e", FAKE_DOM, str(ROOT / "site" / "app.js"))
         self.assertEqual(result.returncode, 0, result.stderr)
         output = json.loads(result.stdout)
-        nodes = output["nodes"]
-
-        links = [n for n in nodes if n["href"] is not None]
-        self.assertTrue(links)
-        for link in links:
-            self.assertRegex(link["href"], r"^https?://")
-            self.assertNotIn("evil.example", link["href"].split("?")[0])
-            self.assertEqual((link["rel"], link["target"]), ("noopener noreferrer", "_blank"))
-        self.assertEqual({n["tag"] for n in nodes} & {"img", "script", "b"}, set())
-        self.assertIn("<img src=x onerror=alert(1)>", [n["text"] for n in nodes])
-        self.assertNotIn("onmouseover", " ".join(n["className"] for n in nodes))
         self.assertEqual(output["popups"], 1)
+
+        for view_name in ("list", "calendar", "map"):
+            nodes = output["views"][view_name]
+            self.assertTrue(nodes, f"{view_name} rendered no nodes")
+            links = [n for n in nodes if n["href"] is not None]
+            if view_name in ("list", "map"):
+                self.assertIn("https://example.com/a", [n["href"] for n in links], view_name)
+            for link in links:
+                self.assertRegex(link["href"], r"^https?://", view_name)
+                self.assertNotIn("evil.example", link["href"].split("?")[0], view_name)
+                self.assertEqual((link["rel"], link["target"]), ("noopener noreferrer", "_blank"), view_name)
+            self.assertEqual({n["tag"] for n in nodes} & {"img", "script", "b"}, set(), view_name)
+            self.assertNotIn("onmouseover", " ".join(n["className"] for n in nodes), view_name)
+            if view_name in ("list", "map"):
+                self.assertIn("<img src=x onerror=alert(1)>", [n["text"] for n in nodes], view_name)
+
+    def test_overnight_visibility_and_shared_export_window(self):
+        probe = r"""
+const fs = require('fs');
+const vm = require('vm');
+const noop = () => {};
+const node = () => ({
+    classList: { add: noop, remove: noop, toggle: noop, contains: () => false },
+    addEventListener: noop, append: noop, replaceChildren: noop, setAttribute: noop,
+    style: {}, value: 'all', children: [],
+});
+const ctx = {
+    URL, URLSearchParams, Blob, TextEncoder, Intl, Date, console,
+    document: { getElementById: node, createElement: node, querySelectorAll: () => [], addEventListener: noop },
+    window: { location: { pathname: '/', origin: 'https://example.org' } },
+    navigator: {},
+    fetch: () => new Promise(() => {}),
+};
+vm.runInNewContext(fs.readFileSync(process.argv[1], 'utf8'), ctx);
+const overnight = {
+    source: 'visarts', title: 'Late ' + 'é'.repeat(40),
+    date: '2027-01-12', startTime: '23:00', endTime: '01:00',
+    location: 'VisArts', address: '1812 W Main St', url: 'https://visarts.org/e',
+};
+const activeAt0015ET = ctx.isEventActive(overnight, Date.parse('2027-01-13T05:15:00Z'));
+const endedAt0105ET = ctx.isEventActive(overnight, Date.parse('2027-01-13T06:05:00Z'));
+const noEnd = { ...overnight, endTime: null };
+const ics = ctx.generateICS(overnight);
+const gcal = ctx.getGoogleCalendarUrl(overnight);
+const gcalNoEnd = ctx.getGoogleCalendarUrl(noEnd);
+const maxOctets = Math.max(...ics.split('\r\n').map(l => Buffer.byteLength(l, 'utf8')));
+console.log(JSON.stringify({ activeAt0015ET, endedAt0105ET, ics, gcal, gcalNoEnd, maxOctets }));
+"""
+        result = self.node("-e", probe, str(ROOT / "site" / "app.js"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        data = json.loads(result.stdout)
+        self.assertTrue(data["activeAt0015ET"])
+        self.assertFalse(data["endedAt0105ET"])
+        self.assertIn("DTSTART;TZID=America/New_York:20270112T230000", data["ics"])
+        self.assertIn("DTEND;TZID=America/New_York:20270113T010000", data["ics"])
+        self.assertIn("dates=20270112T230000%2F20270113T010000", data["gcal"])
+        self.assertIn("dates=20270112T230000%2F20270113T010000", data["gcalNoEnd"])
+        self.assertLessEqual(data["maxOctets"], 75)
 
     def test_map_assets_are_pinned_and_hub_is_linked(self):
         for needle in (

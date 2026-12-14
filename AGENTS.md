@@ -1,72 +1,77 @@
 # AGENTS.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Guidance for working in this repository.
 
 ## Project Overview
 
-RVA Figure Drawing Calendar is a static site aggregating figure drawing sessions in Richmond, VA. It uses Claude CLI with Playwright MCP for AI-powered web scraping, commits normalized JSON to the repo, and serves via GitHub Pages.
+RVA Figure Drawing Calendar is a static site aggregating figure drawing sessions in Richmond, VA. Its scraping, validation, geocoding, ICS/RSS generation, and health reporting run through the shared `rva_calendar_core` package (resolved from sibling `../rva-arts-hub` or `RVA_CALENDAR_CORE_PATH` via `scripts/_core_bootstrap.py`), committing normalized JSON and feeds to `site/data/` for GitHub Pages.
 
 ## Development Commands
 
 ```bash
 # Local development server
-cd site && python -m http.server 8000
+cd site && python3 -m http.server 8000
 # Visit http://localhost:8000
 
-# Run scraper manually (requires Claude CLI + Playwright MCP)
+# Run full pipeline (scrape -> merge -> validate -> geocode -> ICS/RSS/health -> commit & push)
 ./scripts/update.sh
 
+# Run pipeline directly without git commit/push
+python3 scripts/run_pipeline.py
+
+# Refresh specific sources only (locked; preserves all other sources)
+python3 scripts/scrape.py --sources visarts,vmfa
+
 # Validate events.json
-jq empty site/data/events.json
+python3 scripts/validate.py site/data/events.json
+
+# Run unit tests
+RVA_CALENDAR_CORE_PATH=../rva-arts-hub python3 -m unittest discover -s tests -v
 ```
 
 ## Architecture
 
 ```
-┌─────────────────┐     ┌──────────────┐     ┌─────────────────┐
-│ Claude CLI +    │────▶│ events.json  │────▶│ Static Site     │
-│ Playwright MCP  │     │ (normalized) │     │ (GitHub Pages)  │
-└─────────────────┘     └──────────────┘     └─────────────────┘
+Claude CLI + agent-browser  -->  rva_calendar_core pipeline  -->  site/data/  -->  Static Site
+(sandboxed, per-source cache)    (validate, merge, geocode,       (events.json,    (GitHub Pages)
+                                  ICS/RSS, health, atomic write)   venues.json,
+                                                                   calendar.ics,
+                                                                   feed.xml,
+                                                                   health.json)
 ```
 
 **Data Flow:**
-1. `update.sh` invokes Claude with `scrape-prompt.md`
-2. Claude uses Playwright MCP to scrape 6 venue sources
-3. Events are normalized to JSON with deduplication
-4. JSON is validated with jq, then committed and pushed
-5. GitHub Pages serves the static site which reads the JSON
+1. `scripts/update.sh` runs `scripts/run_pipeline.py` under `PipelineLock`.
+2. `rva_calendar_core`'s `ClaudeBrowserDriver` invokes Claude CLI with a policy-hardened `agent-browser` sandbox for stale sources from `scripts/sources.json`, with 14-day `cached-fallback` on scrape errors or blocked pages.
+3. Events are validated (schema, safe URLs, source domain allowlist, active-window 50% regression guard), deduplicated, geocoded into `site/data/venues.json`, and published atomically with `calendar.ics`, `feed.xml`, and `health.json`.
+4. `scripts/update.sh` commits and pushes only the generated `site/data/` files when changed.
 
 **Key Files:**
-- `scripts/scrape-prompt.md` - Scraping instructions for Claude (sources, output format, rules)
-- `scripts/update.sh` - Automation: scrape → validate → commit → push
-- `site/data/events.json` - Aggregated event data
-- `site/app.js` - Frontend event rendering and filtering logic
+- `scripts/_core_bootstrap.py` - Resolves `rva_calendar_core`
+- `scripts/calendar_config.py` - Vertical configuration (`VerticalConfig`)
+- `scripts/sources.json` - Configurable source definitions and domain allowlists
+- `scripts/run_pipeline.py` - Locked full pipeline entry point
+- `scripts/scrape.py` - Manual refresh (`--force`, `--sources`, `--stats`, `--clear-cache`)
+- `scripts/update.sh` - Automation: pipeline -> commit -> push -> notify
+- `scripts/validate.py`, `scripts/generate-ics.py`, `scripts/generate-rss.py`, `scripts/geocode.py` - Core CLI shims
+- `site/app.js` - Frontend rendering (List, Calendar, and Leaflet Map views)
 
 ## Event Data Schema
 
-Each event in `events.json` has:
-- `source`: Source identifier (visarts, studio23, artspace, artworks, vmfa, eventbrite)
-- `date`: YYYY-MM-DD format
-- `startTime`/`endTime`: HH:MM (24hr)
-- `costValue`: Numeric cost for filtering (null if free/unknown)
-- `tags`: Array of ["open-session", "instructed", "costumed", "nude"]
-- `status`: "confirmed" | "projected"
-- `registrationStatus`: "available" | "waitlist" | "closed" | "sold-out" | "unknown"
-
-## Scraping Sources
-
-The scraper visits these URLs (see `scripts/scrape-prompt.md` for details):
-- VisArts: visarts.org/classes
-- Studio Two Three: studiotwothree.org/classes
-- Artspace: artspacegallery.org
-- Art Works RVA: artworksrva.com/rva-thriving-artists-2
-- VMFA Studio School: vmfa.museum/studio-school
-- Eventbrite: eventbrite.com/d/va--richmond/figure-drawing
+Each event in `site/data/events.json` has:
+- `source`: Source identifier (`visarts`, `studio23`, `artspace`, `artworks`, `vmfa`, `eventbrite`)
+- `date`: `YYYY-MM-DD` format (optional `endDate` for multi-day/overnight events)
+- `startTime`/`endTime`: `HH:MM` (24-hour Eastern)
+- `costValue`: Numeric cost for filtering (`null` if free/unknown)
+- `tags`: Array of `["open-session", "instructed", "costumed", "nude"]`
+- `status`: `"confirmed"` | `"projected"`
+- `registrationStatus`: `"available"` | `"waitlist"` | `"closed"` | `"sold-out"` | `"unknown"`
 
 ## Frontend
 
-Zero-build vanilla JS/HTML/CSS. Two views:
-- **List view**: Filterable event cards
+Zero-build vanilla JS/HTML/CSS with three views:
+- **List view**: Filterable event cards with Google Calendar & single-event ICS export
 - **Calendar view**: Monthly grid with event indicators
+- **Map view**: Leaflet map pinned with SRI, reading `site/data/venues.json`
 
-Filters: cost (free/paid), type (open-session/instructed), location dropdown
+Filters: cost (free/paid), type (open-session/instructed/costumed/nude), location dropdown.

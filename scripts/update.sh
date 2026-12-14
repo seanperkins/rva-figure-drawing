@@ -23,11 +23,15 @@ LOCK_FILE="$PROJECT_DIR/.update.lock"
 # Load notification helper
 source "$SCRIPT_DIR/notify.sh"
 
+LOCK_OWNED=0
+
 # Cleanup function
 cleanup() {
-    rm -f "$LOCK_FILE"
-    # Scraper subprocesses leave the agent-browser daemon + headless Chromium running
-    command -v agent-browser >/dev/null 2>&1 && agent-browser close >/dev/null 2>&1 || true
+    if [ "$LOCK_OWNED" -eq 1 ]; then
+        rm -f "$LOCK_FILE"
+        # Scraper subprocesses leave the agent-browser daemon + headless Chromium running
+        command -v agent-browser >/dev/null 2>&1 && agent-browser close >/dev/null 2>&1 || true
+    fi
 }
 trap cleanup EXIT
 
@@ -45,6 +49,7 @@ if [ -f "$LOCK_FILE" ]; then
     fi
 fi
 touch "$LOCK_FILE"
+LOCK_OWNED=1
 
 # Ensure directories exist
 mkdir -p "$DATA_DIR" "$(dirname "$LOG_FILE")"
@@ -62,7 +67,7 @@ if ! python3 "$SCRIPT_DIR/run_pipeline.py" 2>> "$LOG_FILE"; then
     exit 1
 fi
 
-EVENT_COUNT=$(jq '.events | length' "$DATA_FILE")
+EVENT_COUNT=$(python3 -c 'import json, sys; print(len(json.load(open(sys.argv[1]))["events"]))' "$DATA_FILE")
 echo "$(date '+%Y-%m-%d %H:%M:%S') - Published $EVENT_COUNT events" >> "$LOG_FILE"
 
 # Git commit and push (if in a git repo)
