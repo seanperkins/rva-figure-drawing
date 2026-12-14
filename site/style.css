@@ -569,6 +569,39 @@ footer a:hover {
     margin-top: 0.5rem;
 }
 
+.hub-banner {
+    background: var(--today-bg);
+    border-bottom: 1px solid var(--border);
+    padding: 0.75rem 1.25rem;
+}
+
+.hub-banner-inner {
+    max-width: 900px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    flex-wrap: wrap;
+    font-size: 0.9rem;
+    color: var(--text);
+}
+
+.hub-banner-btn {
+    display: inline-block;
+    background: var(--accent);
+    color: #fff;
+    text-decoration: none;
+    font-weight: 600;
+    padding: 0.45rem 0.9rem;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+
+.hub-banner-btn:hover {
+    background: var(--accent-hover);
+}
+
 /* Responsive */
 @media (max-width: 600px) {
     .toolbar {

@@ -626,7 +626,8 @@ console.log(JSON.stringify({
             "sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=",
             'id="view-map" role="tab"',
             'id="map-canvas"',
-            "https://seanperkins.github.io/rva-arts-hub/",
+            'class="hub-banner"',
+            'href="https://seanperkins.github.io/rva-arts-hub/?scenes=figure-drawing"',
         ):
             self.assertIn(needle, self.html)
         self.assertIn("https://tile.openstreetmap.org/{z}/{x}/{y}.png", self.app)
