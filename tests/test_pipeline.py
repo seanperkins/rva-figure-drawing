@@ -275,6 +275,7 @@ class ImportTests(unittest.TestCase):
             fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
             blocked = subprocess.run(
                 ["bash", str(root / "scripts" / "update.sh")], cwd=root,
+                env={**os.environ, "RVA_FD_UPDATE_LOCK_PATH": str(lock_file)},
                 capture_output=True, text=True, timeout=15,
             )
         self.assertEqual(blocked.returncode, 1)
@@ -573,6 +574,7 @@ console.log(JSON.stringify({
     ics,
     icsCancelled: ctx.generateICS(cancelledEv),
     gcal: ctx.getGoogleCalendarUrl(overnight),
+    gcalCancelled: ctx.getGoogleCalendarUrl(cancelledEv),
     icsSameDayEnd: ctx.generateICS(sameDayEndNoTime),
     gcalSameDayEnd: ctx.getGoogleCalendarUrl(sameDayEndNoTime),
     icsMultiDay: ctx.generateICS(multiDayNoTime),
@@ -601,6 +603,9 @@ console.log(JSON.stringify({
         self.assertNotIn("STATUS:CANCELLED", data["ics"])
         self.assertIn("STATUS:CANCELLED", data["icsCancelled"])
         self.assertIn("[CANCELLED]", data["icsCancelled"])
+        from urllib.parse import parse_qs, urlsplit
+        self.assertFalse(parse_qs(urlsplit(data["gcal"]).query)["text"][0].startswith("[CANCELLED]"))
+        self.assertTrue(parse_qs(urlsplit(data["gcalCancelled"]).query)["text"][0].startswith("[CANCELLED] "))
         self.assertIn("dates=20270113T040000Z%2F20270113T060000Z", data["gcal"])
         self.assertIn("DTEND:20270113T060000Z", data["icsSameDayEnd"])
         self.assertIn("dates=20270113T040000Z%2F20270113T060000Z", data["gcalSameDayEnd"])
