@@ -4,6 +4,7 @@ data/scrape.log
 
 # Temp files
 *.tmp
+.rva-tmp-*
 .DS_Store
 
 # Cache

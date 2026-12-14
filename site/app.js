@@ -1,8 +1,13 @@
 // RVA Figure Drawing Calendar - App JS
+// Event data is scraped from third-party pages: build DOM nodes with textContent
+// and pass every data-driven link through safeHref().
 
 let allEvents = [];
 let filteredEvents = [];
 let currentMonth = new Date();
+let map = null;
+let markerLayer = null;
+let venues = null;
 
 // Color map for event sources
 const sourceColors = {
@@ -14,28 +19,62 @@ const sourceColors = {
     eventbrite: '#6366f1'  // Indigo
 };
 
-// Utility: Escape HTML to prevent XSS
-function escapeHtml(text) {
-    if (!text) return '';
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
+const TAG_CLASSES = ['open-session', 'instructed', 'costumed', 'nude'];
+const REGISTRATION_CLASSES = ['available', 'waitlist', 'closed', 'sold-out'];
+const RICHMOND_CENTER = [37.5407, -77.4360];
+const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+// Static markup: Leaflet renders the attribution as HTML
+const TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors';
+
+// Return the URL only when it is absolute http(s), otherwise null
+function safeHref(url) {
+    if (typeof url !== 'string') return null;
+    try {
+        const parsed = new URL(url);
+        return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : null;
+    } catch {
+        return null;
+    }
 }
 
-// Utility: Escape attribute values
-function escapeAttr(text) {
-    if (!text) return '';
-    return text.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = text;
+    return node;
+}
+
+// An outbound link, or plain text when the URL is missing or unsafe
+function externalLink(url, text, className) {
+    const href = safeHref(url);
+    if (!href) return el('span', className, text);
+    const link = el('a', className, text);
+    link.href = href;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    return link;
+}
+
+function sourceColor(source) {
+    return Object.hasOwn(sourceColors, source) ? sourceColors[source] : '#888';
+}
+
+function venueKey(address) {
+    return String(address || '').replace(/\s+/g, ' ').trim();
 }
 
 // DOM Elements
 const eventsList = document.getElementById('events-list');
 const eventsCalendar = document.getElementById('events-calendar');
+const eventsMap = document.getElementById('events-map');
+const mapCanvas = document.getElementById('map-canvas');
+const mapNote = document.getElementById('map-note');
 const filterCost = document.getElementById('filter-cost');
 const filterType = document.getElementById('filter-type');
 const filterLocation = document.getElementById('filter-location');
 const viewListBtn = document.getElementById('view-list');
 const viewCalendarBtn = document.getElementById('view-calendar');
+const viewMapBtn = document.getElementById('view-map');
 const lastUpdatedEl = document.getElementById('last-updated');
 const calMonthEl = document.getElementById('cal-month');
 const calDaysEl = document.getElementById('cal-days');
@@ -76,12 +115,12 @@ async function init() {
 
     } catch (error) {
         console.error('Failed to load events:', error);
-        eventsList.innerHTML = '<p class="no-events">Failed to load events. Please try again later.</p>';
+        eventsList.replaceChildren(el('p', 'no-events', 'Failed to load events. Please try again later.'));
     }
 }
 
 function populateLocationFilter() {
-    const locations = [...new Set(allEvents.map(e => e.location))].sort();
+    const locations = [...new Set(allEvents.map(e => e.location).filter(Boolean))].sort();
     locations.forEach(loc => {
         const option = document.createElement('option');
         option.value = loc;
@@ -138,7 +177,7 @@ function applyFilters() {
 
     filteredEvents = allEvents.filter(event => {
         // Only show future events
-        if (event.date < today) return false;
+        if (!event.date || event.date < today) return false;
 
         // Cost filter - simplified logic with defensive checks
         const costText = event.cost ? event.cost.toLowerCase() : '';
@@ -150,7 +189,7 @@ function applyFilters() {
         if (costFilter === 'paid' && isFreeEvent) return false;
 
         // Type filter
-        if (typeFilter !== 'all' && !event.tags.includes(typeFilter)) {
+        if (typeFilter !== 'all' && !(event.tags || []).includes(typeFilter)) {
             return false;
         }
 
@@ -170,74 +209,83 @@ function applyFilters() {
 
     renderList();
     renderCalendar();
+    renderMap();
+}
+
+function shortDate(date) {
+    return new Date(date + 'T12:00:00').toLocaleDateString('en-US', {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric'
+    });
 }
 
 function renderList() {
     if (filteredEvents.length === 0) {
-        eventsList.innerHTML = '<p class="no-events">No upcoming events match your filters.</p>';
+        eventsList.replaceChildren(el('p', 'no-events', 'No upcoming events match your filters.'));
         return;
     }
 
-    eventsList.innerHTML = filteredEvents.map((event, index) => {
-        const dateObj = new Date(event.date + 'T12:00:00');
-        const dateStr = dateObj.toLocaleDateString('en-US', {
-            weekday: 'short',
-            month: 'short',
-            day: 'numeric'
-        });
+    eventsList.replaceChildren(...filteredEvents.map(eventCard));
+}
 
-        const timeStr = formatTimeRange(event.startTime, event.endTime);
+function eventCard(event) {
+    const card = el('article', 'event-card');
+    card.style.borderLeftColor = sourceColor(event.source);
 
-        const tags = event.tags.map(tag => {
-            const safeTag = escapeHtml(tag);
-            const safeClass = tag.replace(/[^a-z0-9-]/gi, '');
-            return `<span class="tag ${safeClass}">${safeTag.replace('-', ' ')}</span>`;
-        }).join('');
+    const header = el('div', 'event-header');
+    header.append(el('div', 'event-date', shortDate(event.date)), calendarMenu(event));
 
-        const regStatus = event.registrationStatus && event.registrationStatus !== 'unknown'
-            ? `<span class="registration-status ${escapeAttr(event.registrationStatus)}">${escapeHtml(event.registrationStatus)}</span>`
-            : '';
+    const title = el('h2', 'event-title');
+    title.append(externalLink(event.url, event.title));
 
-        const mapsUrl = event.address
-            ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.address)}`
-            : null;
+    const meta = el('div', 'event-meta');
+    const timeStr = formatTimeRange(event.startTime, event.endTime);
+    if (timeStr) meta.append(el('span', 'event-time', timeStr));
+    const location = el('span', 'event-location');
+    if (event.address) {
+        const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.address)}`;
+        location.append(externalLink(mapsUrl, event.location || event.address));
+    } else {
+        location.textContent = event.location || '';
+    }
+    meta.append(location, el('span', 'event-cost', event.cost));
 
-        const locationHtml = mapsUrl
-            ? `<a href="${mapsUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(event.location)}</a>`
-            : escapeHtml(event.location);
+    const tags = el('div', 'event-tags');
+    (event.tags || []).forEach(tag => {
+        const className = TAG_CLASSES.includes(tag) ? `tag ${tag}` : 'tag';
+        tags.append(el('span', className, String(tag).replace('-', ' ')));
+    });
+    const status = event.registrationStatus;
+    if (REGISTRATION_CLASSES.includes(status)) {
+        tags.append(el('span', `registration-status ${status}`, status));
+    }
 
-        const sourceColor = sourceColors[event.source] || '#888';
+    card.append(header, title, meta, tags);
+    return card;
+}
 
-        return `
-            <article class="event-card" data-event-index="${index}" style="border-left-color: ${sourceColor}">
-                <div class="event-header">
-                    <div class="event-date">${escapeHtml(dateStr)}</div>
-                    <div class="add-to-cal-wrapper">
-                        <button class="add-to-cal" onclick="toggleCalendarMenu(${index})" aria-label="Add to calendar options">
-                            <span aria-hidden="true">📅</span>
-                            <span class="add-to-cal-text">Add to Calendar</span>
-                        </button>
-                        <div class="calendar-menu" id="cal-menu-${index}" role="menu">
-                            <a href="${getGoogleCalendarUrl(event)}" target="_blank" rel="noopener noreferrer" role="menuitem">Google Calendar</a>
-                            <button onclick="downloadEventICS(${index})" role="menuitem">Download ICS</button>
-                        </div>
-                    </div>
-                </div>
-                <h2 class="event-title">
-                    <a href="${escapeAttr(event.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(event.title)}</a>
-                </h2>
-                <div class="event-meta">
-                    ${timeStr ? `<span class="event-time">${escapeHtml(timeStr)}</span>` : ''}
-                    <span class="event-location">${locationHtml}</span>
-                    <span class="event-cost">${escapeHtml(event.cost)}</span>
-                </div>
-                <div class="event-tags">
-                    ${tags}
-                    ${regStatus}
-                </div>
-            </article>
-        `;
-    }).join('');
+function calendarMenu(event) {
+    const wrapper = el('div', 'add-to-cal-wrapper');
+    const menu = el('div', 'calendar-menu');
+    menu.setAttribute('role', 'menu');
+
+    const toggle = el('button', 'add-to-cal');
+    toggle.setAttribute('aria-label', 'Add to calendar options');
+    const icon = el('span', null, '📅');
+    icon.setAttribute('aria-hidden', 'true');
+    toggle.append(icon, el('span', 'add-to-cal-text', 'Add to Calendar'));
+    toggle.addEventListener('click', () => toggleCalendarMenu(menu));
+
+    const google = externalLink(getGoogleCalendarUrl(event), 'Google Calendar');
+    google.setAttribute('role', 'menuitem');
+    const download = el('button', null, 'Download ICS');
+    download.setAttribute('role', 'menuitem');
+    download.addEventListener('click', () => downloadEventICS(event));
+
+    menu.append(google, download);
+    wrapper.append(toggle, menu);
+    return wrapper;
 }
 
 function formatTimeRange(start, end) {
@@ -276,6 +324,19 @@ function addHoursToTime(timeStr, hours) {
     return `${String(newH).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
+function eventPlace(event) {
+    return [event.location, event.address].filter(Boolean).join(', ');
+}
+
+function eventDetails(event) {
+    const url = safeHref(event.url);
+    return [
+        event.description,
+        event.cost ? `Cost: ${event.cost}` : '',
+        url ? `Register: ${url}` : ''
+    ].filter(Boolean).join('\n\n');
+}
+
 function generateICS(event) {
     const formatICSDate = (date, time) => {
         const d = date.replace(/-/g, '');
@@ -286,6 +347,7 @@ function generateICS(event) {
     const escapeICS = (str) => {
         if (!str) return '';
         return str
+            .replace(/\r\n?/g, '\n')
             .replace(/\\/g, '\\\\')
             .replace(/;/g, '\\;')
             .replace(/,/g, '\\,')
@@ -298,16 +360,7 @@ function generateICS(event) {
     // If no end time, default to 1 hour after start (avoid zero-duration events)
     const endTime = event.endTime || addHoursToTime(event.startTime, 1) || event.startTime;
     const dtend = formatICSDate(event.date, endTime);
-
-    const location = event.address
-        ? `${event.location}, ${event.address}`
-        : event.location;
-
-    const description = [
-        event.description,
-        event.cost ? `Cost: ${event.cost}` : '',
-        event.url ? `Register: ${event.url}` : ''
-    ].filter(Boolean).join('\\n\\n');
+    const url = safeHref(event.url);
 
     const lines = [
         'BEGIN:VCALENDAR',
@@ -321,9 +374,9 @@ function generateICS(event) {
         `DTSTART:${dtstart}`,
         `DTEND:${dtend}`,
         foldICSLine(`SUMMARY:${escapeICS(event.title)}`),
-        foldICSLine(`LOCATION:${escapeICS(location)}`),
-        foldICSLine(`DESCRIPTION:${escapeICS(description)}`),
-        event.url ? `URL:${event.url}` : '',
+        foldICSLine(`LOCATION:${escapeICS(eventPlace(event))}`),
+        foldICSLine(`DESCRIPTION:${escapeICS(eventDetails(event))}`),
+        url ? `URL:${url}` : '',
         'END:VEVENT',
         'END:VCALENDAR'
     ].filter(Boolean);
@@ -343,33 +396,25 @@ function getGoogleCalendarUrl(event) {
     const endTime = event.endTime || addHoursToTime(event.startTime, 1) || event.startTime;
     const end = formatGoogleDate(event.date, endTime);
 
-    const location = event.address
-        ? `${event.location}, ${event.address}`
-        : event.location;
-
-    const details = [
-        event.description,
-        event.cost ? `Cost: ${event.cost}` : '',
-        event.url ? `Register: ${event.url}` : ''
-    ].filter(Boolean).join('\n\n');
-
     const params = new URLSearchParams({
         action: 'TEMPLATE',
         text: event.title,
         dates: `${start}/${end}`,
-        location: location,
-        details: details
+        location: eventPlace(event),
+        details: eventDetails(event)
     });
 
     return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
 
-function toggleCalendarMenu(index) {
-    const menu = document.getElementById(`cal-menu-${index}`);
+function closeCalendarMenus() {
+    document.querySelectorAll('.calendar-menu.open').forEach(m => m.classList.remove('open'));
+}
+
+function toggleCalendarMenu(menu) {
     const isOpen = menu.classList.contains('open');
 
-    // Close all other menus
-    document.querySelectorAll('.calendar-menu.open').forEach(m => m.classList.remove('open'));
+    closeCalendarMenus();
 
     if (!isOpen) {
         menu.classList.add('open');
@@ -379,16 +424,12 @@ function toggleCalendarMenu(index) {
 // Close menus when clicking outside
 document.addEventListener('click', (e) => {
     if (!e.target.closest('.add-to-cal-wrapper')) {
-        document.querySelectorAll('.calendar-menu.open').forEach(m => m.classList.remove('open'));
+        closeCalendarMenus();
     }
 });
 
-function downloadEventICS(index) {
-    const event = filteredEvents[index];
-    if (!event) return;
-
-    // Close the menu
-    document.querySelectorAll('.calendar-menu.open').forEach(m => m.classList.remove('open'));
+function downloadEventICS(event) {
+    closeCalendarMenus();
 
     const icsContent = generateICS(event);
     const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
@@ -404,6 +445,12 @@ function downloadEventICS(index) {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+}
+
+function calendarCell(className, day) {
+    const cell = el('div', className);
+    cell.append(el('span', 'cal-day-num', day));
+    return cell;
 }
 
 function renderCalendar() {
@@ -433,48 +480,135 @@ function renderCalendar() {
         }
     });
 
-    let html = '';
+    const cells = [];
 
     // Previous month padding
     const prevMonth = new Date(year, month, 0);
     for (let i = startPad - 1; i >= 0; i--) {
-        const day = prevMonth.getDate() - i;
-        html += `<div class="cal-day other-month"><span class="cal-day-num">${day}</span></div>`;
+        cells.push(calendarCell('cal-day other-month', prevMonth.getDate() - i));
     }
 
     // Current month days
     for (let day = 1; day <= totalDays; day++) {
         const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-        const isToday = dateStr === todayStr;
+        const cell = calendarCell(dateStr === todayStr ? 'cal-day today' : 'cal-day', day);
         const dayEvents = monthEvents[dateStr] || [];
 
-        const eventsHtml = dayEvents.slice(0, 2).map(e => {
-            const color = sourceColors[e.source] || '#888';
-            const safeTitle = escapeAttr(e.title);
-            const safeUrl = escapeAttr(e.url);
-            const locationFirst = escapeHtml(e.location.split(' ')[0]);
-            return `<div class="cal-event" style="background: ${color}" title="${safeTitle}" onclick="window.open('${safeUrl}', '_blank', 'noopener')">${locationFirst}</div>`;
-        }).join('');
+        dayEvents.slice(0, 2).forEach(e => {
+            const label = String(e.location || e.title).split(' ')[0];
+            const entry = externalLink(e.url, label, 'cal-event');
+            entry.title = e.title;
+            entry.style.background = sourceColor(e.source);
+            cell.append(entry);
+        });
 
-        const moreHtml = dayEvents.length > 2
-            ? `<div class="cal-event" style="background:#666">+${dayEvents.length - 2} more</div>`
-            : '';
-
-        html += `
-            <div class="cal-day ${isToday ? 'today' : ''}">
-                <span class="cal-day-num">${day}</span>
-                ${eventsHtml}${moreHtml}
-            </div>
-        `;
+        if (dayEvents.length > 2) {
+            const more = el('div', 'cal-event', `+${dayEvents.length - 2} more`);
+            more.style.background = '#666';
+            cell.append(more);
+        }
+        cells.push(cell);
     }
 
     // Next month padding
     const endPad = (7 - ((startPad + totalDays) % 7)) % 7;
     for (let day = 1; day <= endPad; day++) {
-        html += `<div class="cal-day other-month"><span class="cal-day-num">${day}</span></div>`;
+        cells.push(calendarCell('cal-day other-month', day));
     }
 
-    calDaysEl.innerHTML = html;
+    calDaysEl.replaceChildren(...cells);
+}
+
+function venuePopup(name, events) {
+    const popup = el('div', 'map-popup');
+    popup.append(el('strong', null, name));
+    const list = el('ul');
+    events.slice(0, 5).forEach(event => {
+        const item = el('li');
+        item.append(el('span', 'map-popup-date', shortDate(event.date)), externalLink(event.url, event.title));
+        list.append(item);
+    });
+    popup.append(list);
+    if (events.length > 5) popup.append(el('p', null, `+${events.length - 5} more`));
+    return popup;
+}
+
+// Redraw markers for the filtered events; a hidden map is drawn when it opens
+function renderMap() {
+    if (!map || !venues || eventsMap.classList.contains('hidden')) return;
+    markerLayer.clearLayers();
+
+    const byVenue = new Map();
+    let unmapped = 0;
+    filteredEvents.forEach(event => {
+        const key = venueKey(event.address);
+        const venue = Object.hasOwn(venues, key) ? venues[key] : null;
+        if (!venue || !Number.isFinite(venue.lat) || !Number.isFinite(venue.lng)) {
+            unmapped += 1;
+            return;
+        }
+        if (!byVenue.has(key)) byVenue.set(key, { venue, events: [] });
+        byVenue.get(key).events.push(event);
+    });
+
+    const points = [];
+    byVenue.forEach(({ venue, events }) => {
+        const name = events[0].location || venue.location || venue.address;
+        const point = [venue.lat, venue.lng];
+        points.push(point);
+        L.marker(point, { title: name, alt: name })
+            .bindPopup(venuePopup(name, events))
+            .addTo(markerLayer);
+    });
+
+    if (points.length) map.fitBounds(points, { padding: [40, 40], maxZoom: 14 });
+    if (!filteredEvents.length) {
+        mapNote.textContent = 'No upcoming events match your filters.';
+    } else {
+        mapNote.textContent = unmapped
+            ? `${unmapped} of ${filteredEvents.length} sessions have no map location; see the List view.`
+            : '';
+    }
+}
+
+async function openMap() {
+    if (typeof L === 'undefined') {
+        mapNote.textContent = 'The map could not load. Use the List view instead.';
+        return;
+    }
+    if (!map) {
+        map = L.map(mapCanvas).setView(RICHMOND_CENTER, 12);
+        L.tileLayer(TILE_URL, { maxZoom: 19, attribution: TILE_ATTRIBUTION }).addTo(map);
+        markerLayer = L.layerGroup().addTo(map);
+    }
+    map.invalidateSize();
+    if (!venues) {
+        try {
+            const response = await fetch('data/venues.json');
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            venues = await response.json();
+        } catch (error) {
+            console.error('Failed to load venues:', error);
+            mapNote.textContent = 'Venue locations could not load. Try again later.';
+            return;
+        }
+    }
+    renderMap();
+}
+
+const views = [
+    { button: viewListBtn, panel: eventsList },
+    { button: viewCalendarBtn, panel: eventsCalendar },
+    { button: viewMapBtn, panel: eventsMap }
+];
+
+function showView(button) {
+    views.forEach(view => {
+        const active = view.button === button;
+        view.button.classList.toggle('active', active);
+        view.button.setAttribute('aria-selected', String(active));
+        view.panel.classList.toggle('hidden', !active);
+    });
 }
 
 // Event Listeners
@@ -482,22 +616,11 @@ filterCost.addEventListener('change', applyFilters);
 filterType.addEventListener('change', applyFilters);
 filterLocation.addEventListener('change', applyFilters);
 
-viewListBtn.addEventListener('click', () => {
-    viewListBtn.classList.add('active');
-    viewListBtn.setAttribute('aria-selected', 'true');
-    viewCalendarBtn.classList.remove('active');
-    viewCalendarBtn.setAttribute('aria-selected', 'false');
-    eventsList.classList.remove('hidden');
-    eventsCalendar.classList.add('hidden');
-});
-
-viewCalendarBtn.addEventListener('click', () => {
-    viewCalendarBtn.classList.add('active');
-    viewCalendarBtn.setAttribute('aria-selected', 'true');
-    viewListBtn.classList.remove('active');
-    viewListBtn.setAttribute('aria-selected', 'false');
-    eventsCalendar.classList.remove('hidden');
-    eventsList.classList.add('hidden');
+viewListBtn.addEventListener('click', () => showView(viewListBtn));
+viewCalendarBtn.addEventListener('click', () => showView(viewCalendarBtn));
+viewMapBtn.addEventListener('click', () => {
+    showView(viewMapBtn);
+    openMap();
 });
 
 calPrevBtn.addEventListener('click', () => {

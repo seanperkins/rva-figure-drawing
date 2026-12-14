@@ -1,0 +1,56 @@
+{
+  "0 E 4th St, Richmond, VA 23224": {
+    "address": "0 E 4th St, Richmond, VA 23224",
+    "lat": 37.5267,
+    "lng": -77.4375,
+    "location": "Artspace"
+  },
+  "1812 W Main St, Richmond, VA 23220": {
+    "address": "1812 W Main St, Richmond, VA 23220",
+    "lat": 37.5515,
+    "lng": -77.4628,
+    "location": "Visual Arts Center of Richmond"
+  },
+  "200 N Arthur Ashe Blvd, Richmond, VA 23220": {
+    "address": "200 N Arthur Ashe Blvd, Richmond, VA 23220",
+    "lat": 37.5567,
+    "lng": -77.4743,
+    "location": "VMFA Studio School"
+  },
+  "200 N Arthur Ashe Boulevard, Richmond, VA 23220": {
+    "address": "200 N Arthur Ashe Boulevard, Richmond, VA 23220",
+    "lat": 37.5567,
+    "lng": -77.4743,
+    "location": "VMFA Studio School"
+  },
+  "2923 North Ave, Richmond, VA 23222": {
+    "address": "2923 North Ave, Richmond, VA 23222",
+    "lat": 37.5716,
+    "lng": -77.4342,
+    "location": "Unkindness Art"
+  },
+  "3108 W Cary St, Richmond, VA 23221": {
+    "address": "3108 W Cary St, Richmond, VA 23221",
+    "lat": 37.5546,
+    "lng": -77.4804,
+    "location": "Révéler Experiences"
+  },
+  "320 Hull Street, Richmond, VA 23224": {
+    "address": "320 Hull Street, Richmond, VA 23224",
+    "lat": 37.5276,
+    "lng": -77.4399,
+    "location": "Art Works Inc"
+  },
+  "3300 W Clay St, Richmond, VA 23230": {
+    "address": "3300 W Clay St, Richmond, VA 23230",
+    "lat": 37.5675,
+    "lng": -77.4754,
+    "location": "Studio Two Three"
+  },
+  "500 South Center St, Ashland, VA 23005": {
+    "address": "500 South Center St, Ashland, VA 23005",
+    "lat": 37.7524,
+    "lng": -77.4801,
+    "location": "Hanover Arts & Activities Center"
+  }
+}

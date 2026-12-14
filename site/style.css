@@ -434,8 +434,45 @@ main {
     transition: opacity 0.15s;
 }
 
+a.cal-event {
+    display: block;
+    text-decoration: none;
+}
+
 .cal-event:hover {
     opacity: 0.85;
+}
+
+/* Map View */
+#map-canvas {
+    height: 480px;
+    background: var(--tag-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.map-note {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    text-align: center;
+    margin-top: 0.5rem;
+}
+
+.map-popup ul {
+    list-style: none;
+    margin-top: 0.35rem;
+}
+
+.map-popup li {
+    margin-top: 0.35rem;
+}
+
+.map-popup-date {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--date-color);
 }
 
 /* Subscribe Section */
@@ -527,7 +564,8 @@ footer a:hover {
     text-decoration: underline;
 }
 
-.sources {
+.sources,
+.hub-link {
     margin-top: 0.5rem;
 }
 
@@ -561,6 +599,10 @@ footer a:hover {
 
     .cal-day {
         min-height: 60px;
+    }
+
+    #map-canvas {
+        height: 360px;
     }
 
     .cal-header {
