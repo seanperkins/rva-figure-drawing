@@ -64,7 +64,7 @@ Each event in `site/data/events.json` has:
 - `startTime`/`endTime`: `HH:MM` (24-hour Eastern)
 - `costValue`: Numeric cost for filtering (`null` if free/unknown)
 - `tags`: Array of `["open-session", "instructed", "costumed", "nude"]`
-- `status`: `"confirmed"` | `"projected"`
+- `status`: `"confirmed"` | `"tentative"` | `"cancelled"`
 - `registrationStatus`: `"available"` | `"waitlist"` | `"closed"` | `"sold-out"` | `"unknown"`
 
 ## Frontend

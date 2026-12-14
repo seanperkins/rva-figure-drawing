@@ -22,7 +22,7 @@ LOCK_FILE="$PROJECT_DIR/.cache/update.flock"
 
 mkdir -p "$PROJECT_DIR/.cache" "$DATA_DIR" "$(dirname "$LOG_FILE")"
 
-# Acquire a kernel-enforced, crash-released exclusive lock on FD 9 (no env-var bypass).
+# Acquire a kernel-enforced, crash-released exclusive lock on FD 9.
 exec 9>>"$LOCK_FILE"
 if ! python3 -c 'import fcntl, sys
 try: fcntl.flock(9, fcntl.LOCK_EX | fcntl.LOCK_NB)

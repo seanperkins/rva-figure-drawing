@@ -179,7 +179,7 @@ function addCalendarDays(dateStr, days) {
     return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 }
 
-function richmondParts(utcMs) {
+function richmondAsUtcMs(utcMs) {
     const fmt = new Intl.DateTimeFormat('en-US', {
         timeZone: RICHMOND_TZ,
         year: 'numeric', month: '2-digit', day: '2-digit',
@@ -187,13 +187,10 @@ function richmondParts(utcMs) {
         hourCycle: 'h23'
     });
     const p = Object.fromEntries(fmt.formatToParts(new Date(utcMs)).map(x => [x.type, x.value]));
-    return {
-        stamp: `${p.year}${p.month}${p.day}T${p.hour}${p.minute}${p.second}`,
-        asUtcMs: Date.UTC(
-            Number(p.year), Number(p.month) - 1, Number(p.day),
-            Number(p.hour), Number(p.minute), Number(p.second)
-        )
-    };
+    return Date.UTC(
+        Number(p.year), Number(p.month) - 1, Number(p.day),
+        Number(p.hour), Number(p.minute), Number(p.second)
+    );
 }
 
 function richmondWallToUtcMs(dateStr, timeStr, fold = 0) {
@@ -203,8 +200,8 @@ function richmondWallToUtcMs(dateStr, timeStr, fold = 0) {
     const edt = wallUtc + 4 * 3600 * 1000;
     const est = wallUtc + 5 * 3600 * 1000;
     const matches = [];
-    if (richmondParts(edt).asUtcMs === wallUtc) matches.push(edt);
-    if (richmondParts(est).asUtcMs === wallUtc) matches.push(est);
+    if (richmondAsUtcMs(edt) === wallUtc) matches.push(edt);
+    if (richmondAsUtcMs(est) === wallUtc) matches.push(est);
     if (matches.length === 2) return matches[fold ? 1 : 0];
     if (matches.length === 1) return matches[0];
     return fold ? edt : est;
@@ -424,6 +421,13 @@ function eventDetails(event) {
     ].filter(Boolean).join('\n\n');
 }
 
+function summaryTitle(event) {
+    const base = String(event.title || '');
+    return event.status === 'cancelled' && !base.toUpperCase().startsWith('[CANCELLED]')
+        ? `[CANCELLED] ${base}`
+        : base;
+}
+
 function generateICS(event) {
     const escapeICS = (str) => {
         if (!str) return '';
@@ -440,10 +444,6 @@ function generateICS(event) {
     if (!win) return '';
     const stampMs = Date.parse(lastUpdated) || win.startUtc;
     const url = safeHref(event.url);
-    const cancelled = event.status === 'cancelled';
-    const summaryTitle = cancelled && !String(event.title || '').toUpperCase().startsWith('[CANCELLED]')
-        ? `[CANCELLED] ${event.title || ''}`
-        : (event.title || '');
     const startLine = win.allDay
         ? `DTSTART;VALUE=DATE:${event.date.replace(/-/g, '')}`
         : `DTSTART:${formatUtcStamp(win.startUtc)}`;
@@ -462,8 +462,8 @@ function generateICS(event) {
         `DTSTAMP:${formatUtcStamp(stampMs)}`,
         startLine,
         endLine,
-        cancelled ? 'STATUS:CANCELLED' : '',
-        foldICSLine(`SUMMARY:${escapeICS(summaryTitle)}`),
+        event.status === 'cancelled' ? 'STATUS:CANCELLED' : '',
+        foldICSLine(`SUMMARY:${escapeICS(summaryTitle(event))}`),
         foldICSLine(`LOCATION:${escapeICS(eventPlace(event))}`),
         foldICSLine(`DESCRIPTION:${escapeICS(eventDetails(event))}`),
         url ? foldICSLine(`URL:${url}`) : '',
@@ -477,17 +477,13 @@ function generateICS(event) {
 function getGoogleCalendarUrl(event) {
     const win = resolveEffectiveWindow(event);
     if (!win) return '';
-    const cancelled = event.status === 'cancelled';
-    const summaryTitle = cancelled && !String(event.title || '').toUpperCase().startsWith('[CANCELLED]')
-        ? `[CANCELLED] ${event.title || ''}`
-        : (event.title || '');
     const dates = win.allDay
         ? `${event.date.replace(/-/g, '')}/${win.endDateExclusive.replace(/-/g, '')}`
         : `${formatUtcStamp(win.startUtc)}/${formatUtcStamp(win.endUtc)}`;
 
     const params = new URLSearchParams({
         action: 'TEMPLATE',
-        text: summaryTitle,
+        text: summaryTitle(event),
         dates,
         ctz: RICHMOND_TZ,
         location: eventPlace(event),

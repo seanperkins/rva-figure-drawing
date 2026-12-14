@@ -269,14 +269,12 @@ class ImportTests(unittest.TestCase):
         self.assertEqual(codes, [0, 1], f"p1={p1.returncode} ({err1}) p2={p2.returncode} ({err2})")
         self.assertIn("Another update is already running", err1 + err2)
 
-        # Even if an old env var is injected, flock still blocks when held
         import fcntl
         lock_file = root / ".cache" / "update.flock"
         with open(lock_file, "a+") as fh:
             fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
             blocked = subprocess.run(
                 ["bash", str(root / "scripts" / "update.sh")], cwd=root,
-                env={**os.environ, "RVA_FD_UPDATE_LOCK_PATH": str(lock_file)},
                 capture_output=True, text=True, timeout=15,
             )
         self.assertEqual(blocked.returncode, 1)
