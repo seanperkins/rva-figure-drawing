@@ -1,92 +1,92 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
-  <channel>
-    <title>RVA Figure Drawing</title>
-    <link>https://seanperkins.github.io/rva-figure-drawing/</link>
-    <description>Figure drawing sessions in Richmond, VA</description>
-    <language>en-us</language>
-    <lastBuildDate>Sun, 13 Dec 2026 13:06:14 GMT</lastBuildDate>
-    <atom:link href="https://seanperkins.github.io/rva-figure-drawing/data/feed.xml" rel="self" type="application/rss+xml" />
-    <item>
-      <title>Sun, Dec 20 · 1:00 PM – 4:00 PM — Figure Drawing Open Session - December 20, 2026</title>
-      <link>https://www.eventbrite.com/e/figure-drawing-open-session-december-20-2026-tickets-1979903053330</link>
-      <guid isPermaLink="false">2026-12-20-1300-eventbrite@rvafiguredrawing</guid>
-      <pubDate>Sun, 13 Dec 2026 13:06:14 GMT</pubDate>
-      <description>Location: Art Works Inc, 320 Hull Street, Richmond, VA 23224 | Cost: Paid (price not shown in page data) | Open Figure Drawing Session</description>
-      <category>open-session</category>
-    </item>
-    <item>
-      <title>Tue, Jan 12 · 6:30 PM – 9:00 PM — Introduction to the Figure with Tommy Van Auken (Week 1 of 8)</title>
-      <link>https://app.amilia.com/store/en/visual-arts-richmond/shop/programs/138667</link>
-      <guid isPermaLink="false">2027-01-12-1830-visarts@rvafiguredrawing</guid>
-      <pubDate>Sun, 13 Dec 2026 13:06:14 GMT</pubDate>
-      <description>Location: Visual Arts Center of Richmond, 1812 W Main St, Richmond, VA 23220 | Cost: $300 (8-week series) | Winter 2027 adult class, intermediate to advanced, taught by Tommy Van Auken. 8 Tuesdays, Jan 12 – Mar 2.</description>
-      <category>instructed</category>
-    </item>
-    <item>
-      <title>Tue, Jan 19 · 6:30 PM – 9:00 PM — Introduction to the Figure with Tommy Van Auken (Week 2 of 8)</title>
-      <link>https://app.amilia.com/store/en/visual-arts-richmond/shop/programs/138667</link>
-      <guid isPermaLink="false">2027-01-19-1830-visarts@rvafiguredrawing</guid>
-      <pubDate>Sun, 13 Dec 2026 13:06:14 GMT</pubDate>
-      <description>Location: Visual Arts Center of Richmond, 1812 W Main St, Richmond, VA 23220 | Cost: $300 (8-week series) | Winter 2027 adult class, intermediate to advanced, taught by Tommy Van Auken. 8 Tuesdays, Jan 12 – Mar 2.</description>
-      <category>instructed</category>
-    </item>
-    <item>
-      <title>Tue, Jan 26 · 6:30 PM – 9:00 PM — Introduction to the Figure with Tommy Van Auken (Week 3 of 8)</title>
-      <link>https://app.amilia.com/store/en/visual-arts-richmond/shop/programs/138667</link>
-      <guid isPermaLink="false">2027-01-26-1830-visarts@rvafiguredrawing</guid>
-      <pubDate>Sun, 13 Dec 2026 13:06:14 GMT</pubDate>
-      <description>Location: Visual Arts Center of Richmond, 1812 W Main St, Richmond, VA 23220 | Cost: $300 (8-week series) | Winter 2027 adult class, intermediate to advanced, taught by Tommy Van Auken. 8 Tuesdays, Jan 12 – Mar 2.</description>
-      <category>instructed</category>
-    </item>
-    <item>
-      <title>Tue, Feb 2 · 6:30 PM – 9:00 PM — Introduction to the Figure with Tommy Van Auken (Week 4 of 8)</title>
-      <link>https://app.amilia.com/store/en/visual-arts-richmond/shop/programs/138667</link>
-      <guid isPermaLink="false">2027-02-02-1830-visarts@rvafiguredrawing</guid>
-      <pubDate>Sun, 13 Dec 2026 13:06:14 GMT</pubDate>
-      <description>Location: Visual Arts Center of Richmond, 1812 W Main St, Richmond, VA 23220 | Cost: $300 (8-week series) | Winter 2027 adult class, intermediate to advanced, taught by Tommy Van Auken. 8 Tuesdays, Jan 12 – Mar 2.</description>
-      <category>instructed</category>
-    </item>
-    <item>
-      <title>Tue, Feb 9 · 6:30 PM – 9:00 PM — Introduction to the Figure with Tommy Van Auken (Week 5 of 8)</title>
-      <link>https://app.amilia.com/store/en/visual-arts-richmond/shop/programs/138667</link>
-      <guid isPermaLink="false">2027-02-09-1830-visarts@rvafiguredrawing</guid>
-      <pubDate>Sun, 13 Dec 2026 13:06:14 GMT</pubDate>
-      <description>Location: Visual Arts Center of Richmond, 1812 W Main St, Richmond, VA 23220 | Cost: $300 (8-week series) | Winter 2027 adult class, intermediate to advanced, taught by Tommy Van Auken. 8 Tuesdays, Jan 12 – Mar 2.</description>
-      <category>instructed</category>
-    </item>
-    <item>
-      <title>Tue, Feb 16 · 6:30 PM – 9:00 PM — Introduction to the Figure with Tommy Van Auken (Week 6 of 8)</title>
-      <link>https://app.amilia.com/store/en/visual-arts-richmond/shop/programs/138667</link>
-      <guid isPermaLink="false">2027-02-16-1830-visarts@rvafiguredrawing</guid>
-      <pubDate>Sun, 13 Dec 2026 13:06:14 GMT</pubDate>
-      <description>Location: Visual Arts Center of Richmond, 1812 W Main St, Richmond, VA 23220 | Cost: $300 (8-week series) | Winter 2027 adult class, intermediate to advanced, taught by Tommy Van Auken. 8 Tuesdays, Jan 12 – Mar 2.</description>
-      <category>instructed</category>
-    </item>
-    <item>
-      <title>Tue, Feb 23 · 6:30 PM – 9:00 PM — Introduction to the Figure with Tommy Van Auken (Week 7 of 8)</title>
-      <link>https://app.amilia.com/store/en/visual-arts-richmond/shop/programs/138667</link>
-      <guid isPermaLink="false">2027-02-23-1830-visarts@rvafiguredrawing</guid>
-      <pubDate>Sun, 13 Dec 2026 13:06:14 GMT</pubDate>
-      <description>Location: Visual Arts Center of Richmond, 1812 W Main St, Richmond, VA 23220 | Cost: $300 (8-week series) | Winter 2027 adult class, intermediate to advanced, taught by Tommy Van Auken. 8 Tuesdays, Jan 12 – Mar 2.</description>
-      <category>instructed</category>
-    </item>
-    <item>
-      <title>Tue, Mar 2 · 6:30 PM – 9:00 PM — Introduction to the Figure with Tommy Van Auken (Week 8 of 8)</title>
-      <link>https://app.amilia.com/store/en/visual-arts-richmond/shop/programs/138667</link>
-      <guid isPermaLink="false">2027-03-02-1830-visarts@rvafiguredrawing</guid>
-      <pubDate>Sun, 13 Dec 2026 13:06:14 GMT</pubDate>
-      <description>Location: Visual Arts Center of Richmond, 1812 W Main St, Richmond, VA 23220 | Cost: $300 (8-week series) | Winter 2027 adult class, intermediate to advanced, taught by Tommy Van Auken. 8 Tuesdays, Jan 12 – Mar 2.</description>
-      <category>instructed</category>
-    </item>
-    <item>
-      <title>Sat, Apr 3 · 10:00 AM – 4:00 PM — [31] Figure Drawing Workshop</title>
-      <link>https://www.vmfa.museum/classes/31-figure-drawing-workshop</link>
-      <guid isPermaLink="false">2027-04-03-1000-vmfa@rvafiguredrawing</guid>
-      <pubDate>Sun, 13 Dec 2026 13:06:14 GMT</pubDate>
-      <description>Location: VMFA Studio School, 200 N Arthur Ashe Boulevard, Richmond, VA 23220 | Cost: $95 (Member $80) | Explore drawings of the human form by other artists, then work from a live model to create expressive portraits in charcoal and pencil. Prerequisite: basic drawing skills. Instructor: Amy Smith.</description>
-      <category>instructed</category>
-      <category>nude</category>
-    </item>
-  </channel>
+<channel>
+  <title>RVA Figure Drawing</title>
+  <link>https://seanperkins.github.io/rva-figure-drawing/</link>
+  <description>Figure drawing sessions in Richmond, VA</description>
+  <atom:link href="https://seanperkins.github.io/rva-figure-drawing/data/feed.xml" rel="self" type="application/rss+xml" />
+  <language>en-us</language>
+  <lastBuildDate>Thu, 17 Dec 2026 13:00:06 +0000</lastBuildDate>
+  <item>
+    <title>Figure Drawing Open Session - December 20, 2026</title>
+    <link>https://www.eventbrite.com/e/figure-drawing-open-session-december-20-2026-tickets-1979903053330</link>
+    <guid isPermaLink="false">2026-12-20-1300-eventbrite@rvafiguredrawing</guid>
+    <pubDate>Sun, 20 Dec 2026 18:00:00 +0000</pubDate>
+    <description><![CDATA[<p><strong>When:</strong> Sunday, December 20, 2026 · 1pm – 4pm</p><p><strong>Where:</strong> Art Works Inc, 320 Hull Street, Richmond, VA 23224</p><p><strong>Cost:</strong> Paid (price not shown in page data)</p><p>Open Figure Drawing Session</p>]]></description>
+    <category>open-session</category>
+  </item>
+  <item>
+    <title>Introduction to the Figure with Tommy Van Auken (Week 1 of 8)</title>
+    <link>https://app.amilia.com/store/en/visual-arts-richmond/shop/programs/138667</link>
+    <guid isPermaLink="false">2027-01-12-1830-visarts@rvafiguredrawing</guid>
+    <pubDate>Tue, 12 Jan 2027 23:30:00 +0000</pubDate>
+    <description><![CDATA[<p><strong>When:</strong> Tuesday, January 12, 2027 · 6:30pm – 9pm</p><p><strong>Where:</strong> Visual Arts Center of Richmond, 1812 W Main St, Richmond, VA 23220</p><p><strong>Cost:</strong> $300 (8-week series)</p><p>Winter 2027 adult class, intermediate to advanced, taught by Tommy Van Auken. 8 Tuesdays, Jan 12 – Mar 2.</p>]]></description>
+    <category>instructed</category>
+  </item>
+  <item>
+    <title>Introduction to the Figure with Tommy Van Auken (Week 2 of 8)</title>
+    <link>https://app.amilia.com/store/en/visual-arts-richmond/shop/programs/138667</link>
+    <guid isPermaLink="false">2027-01-19-1830-visarts@rvafiguredrawing</guid>
+    <pubDate>Tue, 19 Jan 2027 23:30:00 +0000</pubDate>
+    <description><![CDATA[<p><strong>When:</strong> Tuesday, January 19, 2027 · 6:30pm – 9pm</p><p><strong>Where:</strong> Visual Arts Center of Richmond, 1812 W Main St, Richmond, VA 23220</p><p><strong>Cost:</strong> $300 (8-week series)</p><p>Winter 2027 adult class, intermediate to advanced, taught by Tommy Van Auken. 8 Tuesdays, Jan 12 – Mar 2.</p>]]></description>
+    <category>instructed</category>
+  </item>
+  <item>
+    <title>Introduction to the Figure with Tommy Van Auken (Week 3 of 8)</title>
+    <link>https://app.amilia.com/store/en/visual-arts-richmond/shop/programs/138667</link>
+    <guid isPermaLink="false">2027-01-26-1830-visarts@rvafiguredrawing</guid>
+    <pubDate>Tue, 26 Jan 2027 23:30:00 +0000</pubDate>
+    <description><![CDATA[<p><strong>When:</strong> Tuesday, January 26, 2027 · 6:30pm – 9pm</p><p><strong>Where:</strong> Visual Arts Center of Richmond, 1812 W Main St, Richmond, VA 23220</p><p><strong>Cost:</strong> $300 (8-week series)</p><p>Winter 2027 adult class, intermediate to advanced, taught by Tommy Van Auken. 8 Tuesdays, Jan 12 – Mar 2.</p>]]></description>
+    <category>instructed</category>
+  </item>
+  <item>
+    <title>Introduction to the Figure with Tommy Van Auken (Week 4 of 8)</title>
+    <link>https://app.amilia.com/store/en/visual-arts-richmond/shop/programs/138667</link>
+    <guid isPermaLink="false">2027-02-02-1830-visarts@rvafiguredrawing</guid>
+    <pubDate>Tue, 02 Feb 2027 23:30:00 +0000</pubDate>
+    <description><![CDATA[<p><strong>When:</strong> Tuesday, February 2, 2027 · 6:30pm – 9pm</p><p><strong>Where:</strong> Visual Arts Center of Richmond, 1812 W Main St, Richmond, VA 23220</p><p><strong>Cost:</strong> $300 (8-week series)</p><p>Winter 2027 adult class, intermediate to advanced, taught by Tommy Van Auken. 8 Tuesdays, Jan 12 – Mar 2.</p>]]></description>
+    <category>instructed</category>
+  </item>
+  <item>
+    <title>Introduction to the Figure with Tommy Van Auken (Week 5 of 8)</title>
+    <link>https://app.amilia.com/store/en/visual-arts-richmond/shop/programs/138667</link>
+    <guid isPermaLink="false">2027-02-09-1830-visarts@rvafiguredrawing</guid>
+    <pubDate>Tue, 09 Feb 2027 23:30:00 +0000</pubDate>
+    <description><![CDATA[<p><strong>When:</strong> Tuesday, February 9, 2027 · 6:30pm – 9pm</p><p><strong>Where:</strong> Visual Arts Center of Richmond, 1812 W Main St, Richmond, VA 23220</p><p><strong>Cost:</strong> $300 (8-week series)</p><p>Winter 2027 adult class, intermediate to advanced, taught by Tommy Van Auken. 8 Tuesdays, Jan 12 – Mar 2.</p>]]></description>
+    <category>instructed</category>
+  </item>
+  <item>
+    <title>Introduction to the Figure with Tommy Van Auken (Week 6 of 8)</title>
+    <link>https://app.amilia.com/store/en/visual-arts-richmond/shop/programs/138667</link>
+    <guid isPermaLink="false">2027-02-16-1830-visarts@rvafiguredrawing</guid>
+    <pubDate>Tue, 16 Feb 2027 23:30:00 +0000</pubDate>
+    <description><![CDATA[<p><strong>When:</strong> Tuesday, February 16, 2027 · 6:30pm – 9pm</p><p><strong>Where:</strong> Visual Arts Center of Richmond, 1812 W Main St, Richmond, VA 23220</p><p><strong>Cost:</strong> $300 (8-week series)</p><p>Winter 2027 adult class, intermediate to advanced, taught by Tommy Van Auken. 8 Tuesdays, Jan 12 – Mar 2.</p>]]></description>
+    <category>instructed</category>
+  </item>
+  <item>
+    <title>Introduction to the Figure with Tommy Van Auken (Week 7 of 8)</title>
+    <link>https://app.amilia.com/store/en/visual-arts-richmond/shop/programs/138667</link>
+    <guid isPermaLink="false">2027-02-23-1830-visarts@rvafiguredrawing</guid>
+    <pubDate>Tue, 23 Feb 2027 23:30:00 +0000</pubDate>
+    <description><![CDATA[<p><strong>When:</strong> Tuesday, February 23, 2027 · 6:30pm – 9pm</p><p><strong>Where:</strong> Visual Arts Center of Richmond, 1812 W Main St, Richmond, VA 23220</p><p><strong>Cost:</strong> $300 (8-week series)</p><p>Winter 2027 adult class, intermediate to advanced, taught by Tommy Van Auken. 8 Tuesdays, Jan 12 – Mar 2.</p>]]></description>
+    <category>instructed</category>
+  </item>
+  <item>
+    <title>Introduction to the Figure with Tommy Van Auken (Week 8 of 8)</title>
+    <link>https://app.amilia.com/store/en/visual-arts-richmond/shop/programs/138667</link>
+    <guid isPermaLink="false">2027-03-02-1830-visarts@rvafiguredrawing</guid>
+    <pubDate>Tue, 02 Mar 2027 23:30:00 +0000</pubDate>
+    <description><![CDATA[<p><strong>When:</strong> Tuesday, March 2, 2027 · 6:30pm – 9pm</p><p><strong>Where:</strong> Visual Arts Center of Richmond, 1812 W Main St, Richmond, VA 23220</p><p><strong>Cost:</strong> $300 (8-week series)</p><p>Winter 2027 adult class, intermediate to advanced, taught by Tommy Van Auken. 8 Tuesdays, Jan 12 – Mar 2.</p>]]></description>
+    <category>instructed</category>
+  </item>
+  <item>
+    <title>[31] Figure Drawing Workshop</title>
+    <link>https://www.vmfa.museum/classes/31-figure-drawing-workshop</link>
+    <guid isPermaLink="false">2027-04-03-1000-vmfa@rvafiguredrawing</guid>
+    <pubDate>Sat, 03 Apr 2027 14:00:00 +0000</pubDate>
+    <description><![CDATA[<p><strong>When:</strong> Saturday, April 3, 2027 · 10am – 4pm</p><p><strong>Where:</strong> VMFA Studio School, 200 N Arthur Ashe Boulevard, Richmond, VA 23220</p><p><strong>Cost:</strong> $95 (Member $80)</p><p>Explore drawings of the human form by other artists, then work from a live model to create expressive portraits in charcoal and pencil. Prerequisite: basic drawing skills. Instructor: Amy Smith.</p>]]></description>
+    <category>instructed</category>
+    <category>nude</category>
+  </item>
+</channel>
 </rss>

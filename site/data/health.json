@@ -1,0 +1,90 @@
+{
+  "lastUpdated": "2026-12-17T13:00:06Z",
+  "sources": [
+    {
+      "id": "artspace",
+      "status": "empty",
+      "eventCount": 0,
+      "lastSuccessAt": "2026-12-13T13:01:41Z",
+      "quarantined": 0
+    },
+    {
+      "id": "artworks",
+      "status": "empty",
+      "eventCount": 0,
+      "lastSuccessAt": "2026-12-13T13:02:26Z",
+      "quarantined": 0
+    },
+    {
+      "id": "drink-draw-rva",
+      "status": "empty",
+      "eventCount": 0,
+      "lastSuccessAt": "2026-12-17T13:00:06Z",
+      "quarantined": 0
+    },
+    {
+      "id": "eventbrite",
+      "status": "ok",
+      "eventCount": 1,
+      "lastSuccessAt": "2026-12-13T13:03:21Z",
+      "quarantined": 0
+    },
+    {
+      "id": "gold-lion-rva",
+      "status": "empty",
+      "eventCount": 0,
+      "lastSuccessAt": "2026-12-13T13:05:49Z",
+      "quarantined": 0
+    },
+    {
+      "id": "hanover-arts",
+      "status": "empty",
+      "eventCount": 0,
+      "lastSuccessAt": "2026-12-13T13:03:52Z",
+      "quarantined": 0
+    },
+    {
+      "id": "manchester-studios-rva",
+      "status": "empty",
+      "eventCount": 0,
+      "lastSuccessAt": "2026-12-13T13:05:25Z",
+      "quarantined": 0
+    },
+    {
+      "id": "studiotwothree",
+      "status": "empty",
+      "eventCount": 0,
+      "lastSuccessAt": "2026-12-13T13:01:27Z",
+      "quarantined": 0
+    },
+    {
+      "id": "unkindness-art",
+      "status": "empty",
+      "eventCount": 0,
+      "lastSuccessAt": "2026-12-13T13:03:36Z",
+      "quarantined": 0
+    },
+    {
+      "id": "vcu-open-figure-drawing",
+      "status": "empty",
+      "eventCount": 0,
+      "lastSuccessAt": "2026-12-13T13:06:14Z",
+      "quarantined": 0
+    },
+    {
+      "id": "visarts",
+      "status": "cached-fallback",
+      "eventCount": 8,
+      "lastSuccessAt": "2026-12-03T13:01:08Z",
+      "quarantined": 0,
+      "error": "scrape failed (ScrapeError)"
+    },
+    {
+      "id": "vmfa",
+      "status": "ok",
+      "eventCount": 1,
+      "lastSuccessAt": "2026-12-13T13:01:12Z",
+      "quarantined": 0
+    }
+  ]
+}

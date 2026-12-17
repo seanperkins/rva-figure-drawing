@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-13T13:06:14Z",
+  "lastUpdated": "2026-12-17T13:00:06Z",
   "events": [
     {
       "source": "eventbrite",
@@ -19,7 +19,8 @@
       ],
       "status": "confirmed",
       "registrationStatus": "available",
-      "instructor": null
+      "instructor": null,
+      "endDate": null
     },
     {
       "source": "visarts",
@@ -33,13 +34,14 @@
       "cost": "$300 (8-week series)",
       "costValue": 300.0,
       "url": "https://app.amilia.com/store/en/visual-arts-richmond/shop/programs/138667",
-      "description": "Winter 2027 adult class, intermediate to advanced, taught by Tommy Van Auken. 8 Tuesdays, Jan 12 \u2013 Mar 2.",
+      "description": "Winter 2027 adult class, intermediate to advanced, taught by Tommy Van Auken. 8 Tuesdays, Jan 12 – Mar 2.",
       "tags": [
         "instructed"
       ],
       "status": "confirmed",
       "registrationStatus": "available",
-      "instructor": null
+      "instructor": null,
+      "endDate": null
     },
     {
       "source": "visarts",
@@ -53,13 +55,14 @@
       "cost": "$300 (8-week series)",
       "costValue": 300.0,
       "url": "https://app.amilia.com/store/en/visual-arts-richmond/shop/programs/138667",
-      "description": "Winter 2027 adult class, intermediate to advanced, taught by Tommy Van Auken. 8 Tuesdays, Jan 12 \u2013 Mar 2.",
+      "description": "Winter 2027 adult class, intermediate to advanced, taught by Tommy Van Auken. 8 Tuesdays, Jan 12 – Mar 2.",
       "tags": [
         "instructed"
       ],
       "status": "confirmed",
       "registrationStatus": "available",
-      "instructor": null
+      "instructor": null,
+      "endDate": null
     },
     {
       "source": "visarts",
@@ -73,13 +76,14 @@
       "cost": "$300 (8-week series)",
       "costValue": 300.0,
       "url": "https://app.amilia.com/store/en/visual-arts-richmond/shop/programs/138667",
-      "description": "Winter 2027 adult class, intermediate to advanced, taught by Tommy Van Auken. 8 Tuesdays, Jan 12 \u2013 Mar 2.",
+      "description": "Winter 2027 adult class, intermediate to advanced, taught by Tommy Van Auken. 8 Tuesdays, Jan 12 – Mar 2.",
       "tags": [
         "instructed"
       ],
       "status": "confirmed",
       "registrationStatus": "available",
-      "instructor": null
+      "instructor": null,
+      "endDate": null
     },
     {
       "source": "visarts",
@@ -93,13 +97,14 @@
       "cost": "$300 (8-week series)",
       "costValue": 300.0,
       "url": "https://app.amilia.com/store/en/visual-arts-richmond/shop/programs/138667",
-      "description": "Winter 2027 adult class, intermediate to advanced, taught by Tommy Van Auken. 8 Tuesdays, Jan 12 \u2013 Mar 2.",
+      "description": "Winter 2027 adult class, intermediate to advanced, taught by Tommy Van Auken. 8 Tuesdays, Jan 12 – Mar 2.",
       "tags": [
         "instructed"
       ],
       "status": "confirmed",
       "registrationStatus": "available",
-      "instructor": null
+      "instructor": null,
+      "endDate": null
     },
     {
       "source": "visarts",
@@ -113,13 +118,14 @@
       "cost": "$300 (8-week series)",
       "costValue": 300.0,
       "url": "https://app.amilia.com/store/en/visual-arts-richmond/shop/programs/138667",
-      "description": "Winter 2027 adult class, intermediate to advanced, taught by Tommy Van Auken. 8 Tuesdays, Jan 12 \u2013 Mar 2.",
+      "description": "Winter 2027 adult class, intermediate to advanced, taught by Tommy Van Auken. 8 Tuesdays, Jan 12 – Mar 2.",
       "tags": [
         "instructed"
       ],
       "status": "confirmed",
       "registrationStatus": "available",
-      "instructor": null
+      "instructor": null,
+      "endDate": null
     },
     {
       "source": "visarts",
@@ -133,13 +139,14 @@
       "cost": "$300 (8-week series)",
       "costValue": 300.0,
       "url": "https://app.amilia.com/store/en/visual-arts-richmond/shop/programs/138667",
-      "description": "Winter 2027 adult class, intermediate to advanced, taught by Tommy Van Auken. 8 Tuesdays, Jan 12 \u2013 Mar 2.",
+      "description": "Winter 2027 adult class, intermediate to advanced, taught by Tommy Van Auken. 8 Tuesdays, Jan 12 – Mar 2.",
       "tags": [
         "instructed"
       ],
       "status": "confirmed",
       "registrationStatus": "available",
-      "instructor": null
+      "instructor": null,
+      "endDate": null
     },
     {
       "source": "visarts",
@@ -153,13 +160,14 @@
       "cost": "$300 (8-week series)",
       "costValue": 300.0,
       "url": "https://app.amilia.com/store/en/visual-arts-richmond/shop/programs/138667",
-      "description": "Winter 2027 adult class, intermediate to advanced, taught by Tommy Van Auken. 8 Tuesdays, Jan 12 \u2013 Mar 2.",
+      "description": "Winter 2027 adult class, intermediate to advanced, taught by Tommy Van Auken. 8 Tuesdays, Jan 12 – Mar 2.",
       "tags": [
         "instructed"
       ],
       "status": "confirmed",
       "registrationStatus": "available",
-      "instructor": null
+      "instructor": null,
+      "endDate": null
     },
     {
       "source": "visarts",
@@ -173,13 +181,14 @@
       "cost": "$300 (8-week series)",
       "costValue": 300.0,
       "url": "https://app.amilia.com/store/en/visual-arts-richmond/shop/programs/138667",
-      "description": "Winter 2027 adult class, intermediate to advanced, taught by Tommy Van Auken. 8 Tuesdays, Jan 12 \u2013 Mar 2.",
+      "description": "Winter 2027 adult class, intermediate to advanced, taught by Tommy Van Auken. 8 Tuesdays, Jan 12 – Mar 2.",
       "tags": [
         "instructed"
       ],
       "status": "confirmed",
       "registrationStatus": "available",
-      "instructor": null
+      "instructor": null,
+      "endDate": null
     },
     {
       "source": "vmfa",
@@ -200,7 +209,8 @@
       ],
       "status": "confirmed",
       "registrationStatus": "sold-out",
-      "instructor": null
+      "instructor": null,
+      "endDate": null
     }
   ]
 }
